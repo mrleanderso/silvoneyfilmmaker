@@ -271,3 +271,25 @@ test('fotografias da imersão mantêm proporção e carregam',async({page})=>{
   await expect(photo).toHaveCSS('object-fit','contain');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy();
 });
+
+test('janela do tempo permite escolher idades e mantém fotos reais',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('[data-time="3"]').click();
+  await expect(page.locator('#time-output')).toHaveText('18 anos');
+  await expect(page.locator('#time-title')).toHaveText('Uma parte da própria história.');
+  await expect(page.locator('#time-image')).toHaveAttribute('src','assets/ensaios/foto-51.webp');
+  await expect(page.locator('#time-next')).toBeDisabled();
+  await page.locator('#time-back').click();
+  await expect(page.locator('#time-output')).toHaveText('10 anos');
+  await page.locator('#time-range').press('Home');
+  await expect(page.locator('#time-output')).toHaveText('Nascimento');
+});
+test('sala espacial aceita teclado diretamente',async({page})=>{
+  await page.goto('/imersao.html');
+  const room=page.locator('.room');
+  await room.focus();
+  await room.press('ArrowRight');
+  await expect(page.locator('#caption')).toHaveText('O abraço da família');
+  await room.press('Home');
+  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
+});
