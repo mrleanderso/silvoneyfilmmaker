@@ -327,3 +327,14 @@ test('imersão sem chat mantém contato direto e escolhas de cobertura',async({p
  const link=decodeURIComponent(await page.locator('#contact').getAttribute('href'));
  expect(link).toContain('Fotografia');expect(link).toContain('03/2027');
 });
+
+test('redesign mantém narrativa, serviços e contato sem chat',async({page})=>{
+ await page.goto('/imersao.html');
+ await expect(page.locator('.hero h1')).toContainText('quando eu');
+ await expect(page.locator('.chapter-nav a')).toHaveCount(5);
+ await expect(page.locator('.birth-process>div')).toHaveCount(3);
+ await page.locator('[data-choice="Fotografia e filme"]').click();
+ await expect(page.locator('#coverage-benefit')).toContainText('Galeria digital e filme');
+ await expect(page.locator('#contact')).toHaveAttribute('href',/wa\.me/);
+ await expect(page.locator('#guide-dialog')).toHaveCount(0);
+});
