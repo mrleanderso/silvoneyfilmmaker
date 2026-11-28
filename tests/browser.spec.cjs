@@ -342,3 +342,17 @@ test('guia contextual responde e preserva o caminho direto',async({page})=>{
  await page.keyboard.press('Escape');
  await expect(page.locator('#contact')).toHaveAttribute('href',/wa\.me/);
 });
+
+test('guia leva escolhas ao orçamento direto',async({page})=>{
+ await page.goto('/imersao.html');
+ await page.locator('.hero [data-concierge="start"]').click();
+ await page.locator('[data-guide-option="photo"]').click();
+ await page.locator('#guide-text').fill('normal');
+ await page.locator('#guide-input button').click();
+ await page.locator('#guide-text').fill('3/2027');
+ await page.locator('#guide-input button').click();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#month')).toHaveValue('2027-03');
+ await expect(page.locator('[data-choice="Fotografia"]')).toHaveAttribute('aria-pressed','true');
+ expect(decodeURIComponent(await page.locator('#contact').getAttribute('href'))).toContain('Parto normal');
+});
