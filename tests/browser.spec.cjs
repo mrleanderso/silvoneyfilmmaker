@@ -356,3 +356,23 @@ test('guia leva escolhas ao orçamento direto',async({page})=>{
  await expect(page.locator('[data-choice="Fotografia"]')).toHaveAttribute('aria-pressed','true');
  expect(decodeURIComponent(await page.locator('#contact').getAttribute('href'))).toContain('Parto normal');
 });
+
+test('guia aceita mês por extenso e permite voltar',async({page})=>{
+ await page.goto('/imersao.html');await page.locator('.hero [data-concierge="start"]').click();
+ await page.locator('#guide-text').fill('Quanto tempo demora para receber as fotos?');await page.locator('#guide-input button').click();
+ await expect(page.locator('#guide-log')).toContainText('20 dias úteis');
+ await page.locator('[data-guide-option="film"]').click();await page.locator('[data-guide-option="normal"]').click();
+ await page.locator('#guide-text').fill('março de 2027');await page.locator('#guide-input button').click();
+ await expect(page.locator('#guide-summary')).toContainText('03/2027');
+ await page.locator('#guide-back').click();await expect(page.locator('#guide-stage')).toContainText('Previsão');
+});
+test('dúvida livre só entra no WhatsApp por escolha explícita',async({page})=>{
+ await page.goto('/imersao.html');await page.locator('.hero [data-concierge="start"]').click();
+ await page.locator('#guide-text').fill('É possível combinar um detalhe especial?');await page.locator('#guide-input button').click();
+ await expect(page.locator('#guide-question-draft')).toBeVisible();
+ expect(decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'))).not.toContain('detalhe especial');
+ await page.getByRole('button',{name:'Incluir dúvida no WhatsApp'}).click();
+ expect(decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'))).toContain('detalhe especial');
+ await page.getByRole('button',{name:'Remover dúvida'}).click();
+ expect(decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'))).not.toContain('detalhe especial');
+});
