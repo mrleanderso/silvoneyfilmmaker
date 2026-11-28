@@ -68,3 +68,5 @@
 .journey-shell.is-still .journey-transition{animation:none!important;opacity:0!important}
 @media(max-width:800px){.journey-viewport{height:clamp(270px,44svh,430px)}.journey-hotspot{bottom:10px;min-height:44px;font-size:12px;padding:8px 13px}.journey-nav{grid-template-columns:48px minmax(0,1fr) 48px}.journey-nav>button{flex-direction:column;gap:3px}.journey-nav>button small{font-size:9px}.journey-caption{min-height:155px}}
 @media(prefers-reduced-motion:reduce){.journey-viewport.scene-reveal .journey-transition{animation:none!important;opacity:0!important}}
+
+.editorial-experience .journey-signature{font:italic 400 clamp(16px,1.7vw,21px)/1.3 var(--serif);color:#d4d4d4;margin:-2px 0 16px}.journey-hotspot:focus-visible{outline:2px solid #fff;outline-offset:4px}
