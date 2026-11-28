@@ -376,3 +376,22 @@ test('viagem no tempo não reinicia ao continuar',async({page})=>{
  await page.locator('#time-play').click();
  await expect(page.locator('#time-output')).toHaveText('5 anos');
 });
+
+test('instalação 3D tem cinco cenas e funciona sem WebGL',async({page})=>{
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto('/imersao.html');
+ await page.locator('[data-journey="2"]').click();
+ await expect(page.locator('#journey-scene-title')).toHaveText('Cada página, uma descoberta.');
+ await page.locator('#journey-object').click();
+ await expect(page.locator('#journey-object-note')).toContainText('primeiro abraço');
+ await page.locator('[data-journey="4"]').click();
+ await page.locator('#journey-object').click();
+ await expect(page.locator('#journey-object')).toHaveAttribute('aria-expanded','true');
+ await expect(page.locator('#journey-cta')).toHaveAttribute('href','#data');
+ await expect(page.locator('#quick-contact')).toHaveAttribute('href',/wa\.me/);
+});
+test('instalação permite navegar por teclado com movimento reduzido',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/imersao.html');const view=page.locator('#journey-viewport');await view.focus();await view.press('End');
+ await expect(page.locator('#journey-number')).toHaveText('05 / 05');await view.press('Enter');
+ await expect(page.locator('#journey-object')).toHaveAttribute('aria-expanded','true');await view.press('Home');await expect(page.locator('#journey-number')).toHaveText('01 / 05');
+});
