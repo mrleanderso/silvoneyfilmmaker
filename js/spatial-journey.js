@@ -19,8 +19,8 @@ let current=0,page=0,letterOpen=false,manualStill=false,visible=false,engine=nul
 const still=()=>manualStill||motion.matches;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const nav=[...document.querySelectorAll('[data-journey]')],object=$('#journey-object'),note=$('#journey-object-note'),cta=$('#journey-cta'),hotspot=$('#journey-hotspot');
-const actions=['Conhecer o primeiro encontro','Descobrir as lembranças','Virar a página','Abrir a carta','Abrir a carta'];
-function syncHotspot(){const label=current===2?(page===album.length-1?'Rever álbum':'Virar a página'):current===4?(letterOpen?'Consultar minha data':'Abrir a carta'):actions[current];hotspot.textContent=label+' ↗';hotspot.setAttribute('aria-label',label);view.classList.toggle('is-interactive',true)}
+const actions=['Conhecer o primeiro encontro','Descobrir as lembranças','Virar a página','Conhecer a carta','Abrir a carta'];
+function syncHotspot(){const label=current===2?(page===album.length-1?'Rever álbum':'Virar a página'):current===4?(letterOpen?'Consultar minha data':'Abrir a carta'):actions[current];hotspot.textContent=label+' ↗';hotspot.setAttribute('aria-label',label);view.classList.toggle('is-interactive',true);if(current===4)hotspot.setAttribute('aria-expanded',String(letterOpen));else hotspot.removeAttribute('aria-expanded')}
 function refreshObject(){
  object.hidden=current!==2&&current!==4;cta.hidden=current!==4||!letterOpen;note.textContent='';
  if(current===2){object.textContent=page===album.length-1?'Voltar à primeira página ↗':'Virar a página ↗';note.textContent=album[page].caption+' / '+album[(page+1)%album.length].caption;$('#journey-fallback-photo').src=album[page].photo;$('#journey-fallback-secondary').src=album[(page+1)%album.length].photo}
