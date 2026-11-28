@@ -1,121 +1,106 @@
-/* Dois Olhares — O primeiro dia. Para sempre. Five click-driven cinematic scenes. No visitor data is sent by this module.
-   Three.js is loaded only near the exhibit; the DOM fallback remains functional. */
-const $=s=>document.querySelector(s);
-const shell=$('#journey-shell'),track=$('#journey-track'),view=$('#journey-viewport'),host=$('#journey-canvas'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+/* Dois Olhares — O primeiro dia. Para sempre.
+   A memory travels with the visitor across the five scenes. No data is stored or transmitted. */
+const $=s=>document.querySelector(s),shell=$('#journey-shell'),view=$('#journey-viewport'),host=$('#journey-canvas'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+const memories=[
+ {photo:'assets/ensaios/foto-05.webp',name:'O encontro',message:'Antes mesmo de conhecer seu rosto, já havia tanto amor esperando por você.'},
+ {photo:'assets/ensaios/foto-06.webp',name:'O abraço',message:'No dia em que você chegou, coube um mundo inteiro dentro de um abraço.'},
+ {photo:'assets/ensaios/foto-31.webp',name:'O beijo',message:'Você talvez não se lembre desse dia. Mas poderá ver o quanto já era amado.'}
+];
 const scenes=[
- {k:'01 — A CHEGADA',title:'Antes do primeiro abraço.',copy:'Existe um instante em que a espera termina e uma nova história começa.',photo:'assets/ensaios/foto-32.webp'},
- {k:'02 — DOIS OLHARES',title:'Você também faz parte da história.',copy:'O rosto de quem chegou. O olhar de quem esperou. Dois lados do mesmo encontro.',photo:'assets/ensaios/foto-35.webp'},
- {k:'03 — O ÁLBUM',title:'Cada página, uma descoberta.',copy:'Vire as páginas deste álbum digital para conhecer outros registros do nascimento.',photo:'assets/ensaios/foto-05.webp'},
- {k:'04 — O TEMPO',title:'Daqui a muitos anos.',copy:'Imagine rever essas imagens com seu filho. O tempo passa, mas o início da história permanece.',photo:'assets/ensaios/foto-51.webp'},
- {k:'05 — A CARTA',title:'Uma memória para entregar no futuro.',copy:'Abra a carta e imagine o que você gostaria que seu filho soubesse sobre aquele dia.',photo:'assets/claro-beijo.webp'}
+ ['01 — A REVELAÇÃO','Antes do primeiro abraço.','Há uma história começando. Toque para revelar uma fotografia real de nascimento.'],
+ ['02 — DOIS OLHARES','Quem estava olhando para você?','Conheça dois lados do mesmo encontro. Veja o rosto de quem chegou e o olhar de quem esperou.'],
+ ['03 — UMA LEMBRANÇA','O que você guardaria?','Escolha um instante do acervo. Essa mesma fotografia vai acompanhar você até o final.'],
+ ['04 — O TEMPO','Imagine daqui a 18 anos.','A fotografia não muda. Quem a recebe, sim. Avance no tempo e imagine a sua família revivendo aquele dia.'],
+ ['05 — A CARTA','Para quando você crescer.','Uma carta imaginada, com a lembrança que você escolheu. Abra o envelope e descubra o que esse registro poderia significar.']
 ];
-const album=[
- {photo:'assets/ensaios/foto-05.webp',caption:'01 · Um instante a três.'},
- {photo:'assets/ensaios/foto-06.webp',caption:'02 · O primeiro abraço.'},
- {photo:'assets/ensaios/foto-30.webp',caption:'03 · Carinho na maternidade.'},
- {photo:'assets/ensaios/foto-31.webp',caption:'04 · O primeiro beijo.'}
-];
-let current=0,page=0,letterOpen=false,manualStill=false,visible=false,engine=null,loading=false,failed=false,raf=0,pointer={x:0,y:0},gesture=null,sceneTarget=0;
-const still=()=>manualStill||motion.matches;
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const nav=[...document.querySelectorAll('[data-journey]')],object=$('#journey-object'),note=$('#journey-object-note'),cta=$('#journey-cta'),hotspot=$('#journey-hotspot');
-const actions=['Conhecer o primeiro encontro','Descobrir as lembranças','Virar a página','Conhecer a carta','Abrir a carta'];
-function syncHotspot(){const label=current===2?(page===album.length-1?'Rever álbum':'Virar a página'):current===4?(letterOpen?'Consultar minha data':'Abrir a carta'):actions[current];hotspot.textContent=label+' ↗';hotspot.setAttribute('aria-label',label);view.classList.toggle('is-interactive',true);if(current===4)hotspot.setAttribute('aria-expanded',String(letterOpen));else hotspot.removeAttribute('aria-expanded')}
-function refreshObject(){
- object.hidden=current!==2&&current!==4;cta.hidden=current!==4||!letterOpen;note.textContent='';
- if(current===2){object.textContent=page===album.length-1?'Voltar à primeira página ↗':'Virar a página ↗';note.textContent=album[page].caption+' / '+album[(page+1)%album.length].caption;$('#journey-fallback-photo').src=album[page].photo;$('#journey-fallback-secondary').src=album[(page+1)%album.length].photo}
- if(current===4){object.textContent=letterOpen?'Fechar carta':'Abrir a carta ↗';note.textContent=letterOpen?'Você talvez não se lembre desse dia. Mas poderá ver o quanto já era amado.':'';object.setAttribute('aria-expanded',String(letterOpen));shell.classList.toggle('letter-open',letterOpen)}
- else{object.removeAttribute('aria-expanded');shell.classList.remove('letter-open')}
- syncHotspot();
-}
-function setScene(index,announce=false){
- const i=clamp(Math.round(index),0,4);if(i===current&&shell.dataset.initialized)return;current=i;shell.dataset.initialized='true';shell.dataset.scene=String(i);
- const entry=scenes[i];$('#journey-fallback-secondary').src=i===1?'assets/retrato.webp':i===2?album[(page+1)%album.length].photo:'assets/encontro.webp';$('#journey-kicker').textContent=entry.k;$('#journey-scene-title').textContent=entry.title;$('#journey-scene-copy').textContent=entry.copy;$('#journey-number').textContent='0'+(i+1)+' / 05';$('#journey-fallback-photo').src=entry.photo;
- nav.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));$('#journey-prev').disabled=i===0;$('#journey-next').disabled=i===4;refreshObject();
- if(announce)$('#journey-live').textContent=entry.k+'. '+entry.title;
-}
-function go(i){const target=clamp(i,0,4);if(target===current)return;sceneTarget=target;setScene(target,true);
- if(!still()){view.classList.remove('scene-reveal');void view.offsetWidth;view.classList.add('scene-reveal')}
+const years=['00','05','10','18'],yearNotes=['Hoje · O começo de tudo.','5 anos · A primeira curiosidade sobre a própria história.','10 anos · Novas perguntas sobre quem estava ali.','18 anos · A oportunidade de ver o dia que não se lembra.'];
+const nav=[...document.querySelectorAll('[data-journey]')],memoryButtons=[...document.querySelectorAll('[data-memory]')],ageButtons=[...document.querySelectorAll('[data-age]')];
+const hotspot=$('#journey-hotspot'),object=$('#journey-object'),note=$('#journey-object-note'),cta=$('#journey-cta');
+let state={scene:0,revealed:false,look:0,memory:0,saved:false,age:0,letter:false},manualStill=false,visible=false,engine=null,loading=false,failed=false,raf=0,pointer={x:0,y:0},gesture=null;
+const still=()=>manualStill||motion.matches,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function selection(){return memories[state.memory]}
+function setImage(el,path){if(el.getAttribute('src')!==path)el.setAttribute('src',path)}
+function sync(announce=false){
+ const s=state.scene,entry=scenes[s],m=selection();shell.dataset.scene=String(s);shell.dataset.revealed=String(state.revealed);shell.dataset.look=String(state.look);shell.dataset.age=String(state.age);shell.dataset.letter=String(state.letter);
+ $('#journey-kicker').textContent=entry[0];$('#journey-scene-title').textContent=entry[1];$('#journey-scene-copy').textContent=entry[2];$('#journey-number').textContent='0'+(s+1)+' / 05';
+ $('#journey-choices').hidden=s!==2;$('#journey-years').hidden=s!==3;$('#journey-message').hidden=s!==4||!state.letter;$('#journey-age').textContent=years[state.age];$('#journey-age').hidden=s!==3;
+ $('#journey-saved').hidden=!state.saved||s<3;$('#journey-saved-label').textContent='Sua escolha: '+m.name;
+ memoryButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state.memory)));ageButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state.age)));
+ nav.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s)));$('#journey-prev').disabled=s===0;$('#journey-next').disabled=s===4;
+ object.hidden=s!==1&&s!==4;cta.hidden=s!==4||!state.letter;object.removeAttribute('aria-expanded');hotspot.removeAttribute('aria-expanded');
+ const front=s===0?'assets/ensaios/foto-32.webp':s===1?(state.look?'assets/ensaios/foto-35.webp':'assets/retrato.webp'):m.photo;
+ const back=s===1?(state.look?'assets/retrato.webp':'assets/ensaios/foto-35.webp'):m.photo;
+ setImage($('#journey-fallback-photo'),front);setImage($('#journey-fallback-secondary'),back);
+ let action='',label='',detail='';
+ if(s===0){action=state.revealed?'Conhecer os dois olhares':'Revelar a memória';label=state.revealed?'O NASCIMENTO · FOTOGRAFIA REAL':'UM INSTANTE À ESPERA DE SER REVELADO';detail=state.revealed?'Um dia, essa imagem poderá responder à pergunta de uma vida inteira.':'';hotspot.setAttribute('aria-expanded',String(state.revealed))}
+ if(s===1){action=state.look?'Escolher uma lembrança':'Ver o olhar dos pais';object.textContent=state.look?'Voltar ao olhar do bebê':'Ver o olhar dos pais';label=state.look?'O OLHAR DOS PAIS':'O PRIMEIRO OLHAR';detail=state.look?'Você também merece estar nessa história.':'O rosto de quem acabou de chegar.'}
+ if(s===2){action='Guardar esta lembrança';label='A SUA ESCOLHA · '+m.name.toUpperCase();detail='Esta escolha acompanha apenas esta experiência.'}
+ if(s===3){action=state.age===3?'Abrir a carta do futuro':'Avançar no tempo';label='A MESMA FOTOGRAFIA · '+(state.age===0?'HOJE':years[state.age]+' ANOS');detail=yearNotes[state.age]}
+ if(s===4){action=state.letter?'Quero registrar meu parto':'Abrir a carta';label=state.letter?'PARA SEMPRE · '+m.name.toUpperCase():'UMA CARTA PARA O FUTURO';object.textContent=state.letter?'Fechar carta':'Abrir a carta';object.setAttribute('aria-expanded',String(state.letter));hotspot.setAttribute('aria-expanded',String(state.letter));$('#journey-letter-text').textContent=m.message}
+ hotspot.textContent=action+' →';hotspot.setAttribute('aria-label',action);$('#journey-visual-label').textContent=label;note.textContent=detail;
+ if(announce)$('#journey-live').textContent=entry[0]+'. '+entry[1]+'. '+detail;
  invalidate();
 }
-function act(){if(current===2){object.click()}else if(current===4){if(letterOpen){document.getElementById('data').scrollIntoView({block:'start',behavior:still()?'auto':'smooth'});document.querySelector('#data h2')?.focus({preventScroll:true})}else object.click()}else go(current+1)}
-function invalidate(){if(!raf&&visible&&!document.hidden&&engine)raf=requestAnimationFrame(tick)}
-function tick(now){raf=0;if(!engine||!visible||document.hidden)return;try{const moving=engine.draw(sceneTarget,current,page,letterOpen,pointer,still(),now);if(moving)invalidate()}catch{fallback()}}
-hotspot.onclick=act;nav.forEach(b=>b.onclick=()=>go(+b.dataset.journey));$('#journey-prev').onclick=()=>go(current-1);$('#journey-next').onclick=()=>go(current+1);
-object.onclick=()=>{if(current===2){page=(page+1)%album.length;refreshObject();invalidate()}else if(current===4){letterOpen=!letterOpen;refreshObject();invalidate()}};
-view.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?0:e.key==='End'?4:current+(e.key==='ArrowLeft'?-1:1))}else if(e.key==='Enter'&&e.target===view){e.preventDefault();if(current===4&&letterOpen)object.click();else act()}});
+function go(i){const next=clamp(i,0,4);if(next===state.scene)return;state.scene=next;if(next>2)state.saved=true;if(!still()){view.classList.remove('scene-reveal');void view.offsetWidth;view.classList.add('scene-reveal')}sync(true)}
+function act(){switch(state.scene){case 0:if(!state.revealed){state.revealed=true;sync(true)}else go(1);break;case 1:if(!state.look){state.look=1;sync(true)}else go(2);break;case 2:state.saved=true;go(3);break;case 3:if(state.age<3){state.age++;sync(true)}else go(4);break;case 4:if(!state.letter){state.letter=true;sync(true)}else{const destination=$('#data');destination.scrollIntoView({block:'start',behavior:still()?'auto':'smooth'});destination.querySelector('h2')?.focus({preventScroll:true})}break}}
+function alternate(){if(state.scene===1){state.look=1-state.look;sync(true)}else if(state.scene===4){state.letter=!state.letter;sync(true)}}
+hotspot.onclick=act;object.onclick=alternate;nav.forEach(b=>b.onclick=()=>go(+b.dataset.journey));$('#journey-prev').onclick=()=>go(state.scene-1);$('#journey-next').onclick=()=>go(state.scene+1);
+memoryButtons.forEach(b=>b.onclick=()=>{state.memory=+b.dataset.memory;state.saved=false;sync(true)});
+ageButtons.forEach(b=>b.onclick=()=>{state.age=+b.dataset.age;sync(true)});
+view.addEventListener('keydown',e=>{if(e.target!==view)return;if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?0:e.key==='End'?4:state.scene+(e.key==='ArrowLeft'?-1:1))}else if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});
 view.addEventListener('pointermove',e=>{if(still()||e.pointerType==='touch')return;const r=view.getBoundingClientRect();pointer.x=clamp((e.clientX-r.left)/r.width*2-1,-1,1);pointer.y=clamp((e.clientY-r.top)/r.height*2-1,-1,1);shell.style.setProperty('--jx',pointer.x.toFixed(3));shell.style.setProperty('--jy',pointer.y.toFixed(3));invalidate()});
 view.addEventListener('pointerleave',()=>{pointer={x:0,y:0};shell.style.setProperty('--jx','0');shell.style.setProperty('--jy','0');invalidate()});
-view.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,a'))return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY};try{view.setPointerCapture(e.pointerId)}catch{}});
-view.addEventListener('pointerup',e=>{if(!gesture||gesture.id!==e.pointerId)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy))go(current+(dx<0?1:-1));else if(Math.abs(dx)<8&&Math.abs(dy)<8){if(current===4&&letterOpen)object.click();else act()}});
+view.addEventListener('pointerdown',e=>{if(e.button!==0)return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY};try{view.setPointerCapture(e.pointerId)}catch{}});
+view.addEventListener('pointerup',e=>{if(!gesture||gesture.id!==e.pointerId)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))go(state.scene+(dx<0?1:-1));else if(Math.hypot(dx,dy)<9)act()});
 view.addEventListener('pointercancel',()=>gesture=null);view.addEventListener('lostpointercapture',()=>gesture=null);
-function updateMotion(){shell.classList.toggle('is-still',still());track.classList.toggle('is-still',still());$('#journey-motion').setAttribute('aria-pressed',String(still()));$('#journey-motion').textContent=still()?'Ativar movimento':'Reduzir movimento';if(still()){sceneTarget=current;pointer={x:0,y:0};shell.style.setProperty('--jx','0');shell.style.setProperty('--jy','0')}else if(visible)loadEngine();invalidate()}
-$('#journey-motion').onclick=()=>{if(motion.matches)return;manualStill=!manualStill;updateMotion();if(!still())invalidate()};$('#journey-motion').disabled=motion.matches;motion.addEventListener('change',()=>{$('#journey-motion').disabled=motion.matches});motion.addEventListener('change',updateMotion);
+function invalidate(){if(!raf&&visible&&!document.hidden&&engine)raf=requestAnimationFrame(tick)}
+function tick(now){raf=0;if(!engine||!visible||document.hidden)return;try{if(engine.draw(state,pointer,still(),now))invalidate()}catch{fallback()}}
+function updateMotion(){shell.classList.toggle('is-still',still());$('#journey-motion').setAttribute('aria-pressed',String(still()));$('#journey-motion').textContent=still()?'Ativar movimento':'Reduzir movimento';$('#journey-motion').disabled=motion.matches;if(still()){pointer={x:0,y:0};shell.style.setProperty('--jx','0');shell.style.setProperty('--jy','0')}else if(visible)loadEngine();invalidate()}
+$('#journey-motion').onclick=()=>{manualStill=!manualStill;updateMotion()};motion.addEventListener('change',updateMotion);
+function fallback(){failed=true;shell.dataset.engine='fallback';$('#journey-engine').textContent='Experiência em modo leve';engine?.dispose();engine=null;host.replaceChildren()}
+async function loadEngine(){if(loading||failed||engine||still())return;loading=true;try{const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');if(still())return;engine=buildWorld(T);engine.resize();invalidate()}catch{fallback()}finally{loading=false}}
+if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible){loadEngine();invalidate()}else{cancelAnimationFrame(raf);raf=0}},{threshold:.02});io.observe(view)}else{visible=true;loadEngine()}
 window.addEventListener('resize',()=>{engine?.resize();invalidate()});document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else invalidate()});
-function fallback(){failed=true;shell.dataset.engine='fallback';$('#journey-engine').textContent='Modo leve';engine?.dispose();engine=null}
-async function loadEngine(){
- if(loading||failed||engine||still())return;loading=true;
- try{
-  const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
-  engine=buildWorld(T);engine.resize();invalidate();
- }catch(e){fallback()}finally{loading=false}
-}
-if('IntersectionObserver'in window){
- const near=new IntersectionObserver(es=>{if(es[0].isIntersecting){loadEngine();near.disconnect()}},{rootMargin:'350px'});near.observe(view);
- const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible){loadEngine();invalidate()}else{cancelAnimationFrame(raf);raf=0}},{threshold:.02});io.observe(view);
-}else{visible=true;loadEngine()}
-setScene(0);updateMotion();
+sync();updateMotion();
 
 function buildWorld(T){
- const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1.25:1.65));renderer.setClearColor(0x101010);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;host.append(renderer.domElement);
- const scene=new T.Scene();scene.background=new T.Color(0x101010);scene.fog=new T.Fog(0x101010,15,43);
- const camera=new T.PerspectiveCamera(43,1,.1,110),ray=new T.Raycaster(),mouse=new T.Vector2();
- const spacing=16,groups=[],architecture=[],textures=new Map(),loader=new T.TextureLoader(),targets=[],materials=new Set(),geometries=new Set();let dead=false,travel=sceneTarget,reveal=1,eyeX=0,eyeY=0,flip=0,flap=0,displayPage=0,lastFrame=0,ready=false,loaded=0,textureErrors=0;
- const mat=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness:.82,metalness:.08,...extra});materials.add(m);return m};
- const black=mat(0x151515),wall=mat(0x272727),paper=mat(0xe4e4e4),edge=mat(0x9a9a9a,{metalness:.55,roughness:.38}),floor=mat(0x1c1c1c,{roughness:.76});
- const lightMat=new T.MeshBasicMaterial({color:0xe4e4e4});materials.add(lightMat);
- function mesh(parent,geometry,material,x=0,y=0,z=0){geometries.add(geometry);const m=new T.Mesh(geometry,material);m.position.set(x,y,z);parent.add(m);return m}
- function box(parent,w,h,d,material,x=0,y=0,z=0){return mesh(parent,new T.BoxGeometry(w,h,d),material,x,y,z)}
- function plane(parent,w,h,material,x=0,y=0,z=0){return mesh(parent,new T.PlaneGeometry(w,h),material,x,y,z)}
- function texture(path){if(textures.has(path))return textures.get(path);const rec={map:null,aspect:1,listeners:[],failed:false};textures.set(path,rec);
- loader.load(path,tex=>{if(dead){tex.dispose();return}tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());rec.map=tex;loaded++;rec.aspect=tex.image.width/tex.image.height;rec.listeners.forEach(fn=>fn(rec));invalidate()},undefined,()=>{rec.failed=true;textureErrors++;invalidate()});return rec}
- function fitPhoto(parent,path,w,h,x=0,y=0,z=.045){
-  const m=new T.MeshBasicMaterial({color:0x404040,toneMapped:false});materials.add(m);const p=plane(parent,1,1,m,x,y,z);p.userData.bounds=[w,h];
-  function set(src){const r=texture(src);p.userData.src=src;const apply=entry=>{if(dead||p.userData.src!==src)return;const a=entry.aspect;const fw=Math.min(w,h*a),fh=fw/a;p.scale.set(fw,fh,1);m.map=entry.map;m.color.set(0xffffff);m.needsUpdate=true;invalidate()};if(r.map)apply(r);else{m.map=null;m.color.set(0x353535);p.scale.set(w,h,1);m.needsUpdate=true;r.listeners.push(apply)}}set(path);return{p,set}
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.append(renderer.domElement);
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.1,50),world=new T.Group();scene.add(world);camera.position.set(0,.35,11);camera.lookAt(0,0,0);
+ scene.add(new T.HemisphereLight(0xffffff,0x555555,2.0));const key=new T.DirectionalLight(0xffffff,2.2);key.position.set(-3,5,5);scene.add(key);const rim=new T.DirectionalLight(0xffffff,.8);rim.position.set(4,1,-3);scene.add(rim);
+ const textures=new Map(),materials=new Set(),geometries=new Set(),loader=new T.TextureLoader();let dead=false,dirty=true,errors=0,last=0,oldScene=-1,entry=1,x=0,y=0,coverValue=0,foldValue=0,ageValue=0;
+ const mat=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness:.83,metalness:.02,...extra});materials.add(m);return m};
+ const ivory=mat(0xe7e5e2),gray=mat(0x333333),edge=mat(0x7e7e7e),black=mat(0x101010),white=mat(0xf0eeeb);
+ function mesh(parent,geo,material,x=0,y=0,z=0){geometries.add(geo);const m=new T.Mesh(geo,material);m.position.set(x,y,z);parent.add(m);return m}
+ function box(parent,w,h,d,m,x=0,y=0,z=0){return mesh(parent,new T.BoxGeometry(w,h,d),m,x,y,z)}
+ function photo(parent,w,h){
+  const g=new T.Group();parent.add(g);box(g,w,h,.08,ivory);box(g,w-.20,h-.26,.04,black,0,.035,.045);
+  const m=new T.MeshBasicMaterial({color:0x444444,toneMapped:false});materials.add(m);const p=mesh(g,new T.PlaneGeometry(1,1),m,0,.035,.07);
+  function set(path){if(p.userData.path===path)return;p.userData.path=path;let record=textures.get(path);
+   if(!record){record={texture:null,listeners:[],failed:false};textures.set(path,record);loader.load(path,tex=>{if(dead){tex.dispose();return}tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());record.texture=tex;record.listeners.forEach(fn=>fn());record.listeners=[];dirty=true;invalidate()},undefined,()=>{record.failed=true;errors++;invalidate()})}
+   const apply=()=>{if(dead||p.userData.path!==path||!record.texture)return;const a=record.texture.image.width/record.texture.image.height,fw=Math.min(w-.26,(h-.34)*a);p.scale.set(fw,fw/a,1);m.map=record.texture;m.color.set(0xffffff);m.needsUpdate=true;dirty=true;invalidate()};
+   if(record.texture)apply();else{m.map=null;m.color.set(0x444444);m.needsUpdate=true;p.scale.set(w-.26,h-.34,1);record.listeners.push(apply)}
+  }return{g,set,ready:()=>!!m.map}
  }
- function frame(parent,path,w,h,x,y,z,rotation=0){const g=new T.Group();g.position.set(x,y,z);g.rotation.y=rotation;parent.add(g);box(g,w+.16,h+.16,.13,edge);box(g,w,h,.11,black,0,0,.02);const image=fitPhoto(g,path,w-.14,h-.14,0,0,.086);return {g,image}}
- function portal(parent,z,w=9,h=5.8){box(parent,.055,h,.08,lightMat,-w/2,h/2,z);box(parent,.055,h,.08,lightMat,w/2,h/2,z);box(parent,w,.055,.08,lightMat,0,h,z)}
- for(let i=0;i<5;i++){const room=new T.Group(),g=new T.Group();room.position.z=-i*spacing;g.position.z=-i*spacing;scene.add(room,g);architecture.push(room);groups.push(g);const finish=mat([0x191919,0x454545,0x303030,0x161616,0x333333][i]);box(room,12,.18,spacing,floor,0,-.09,-2);box(room,.16,6,spacing,finish,-6,3,-2);box(room,.16,6,spacing,finish,6,3,-2);portal(room,-7.5,10,5.8);const lamp=new T.PointLight(0xffffff,[18,28,24,16,26][i],19,2);lamp.position.set(0,5.4,3);room.add(lamp);if(i===0){for(let k=0;k<3;k++)box(room,8,.04,.08,lightMat,0,5.5,3-k*2.1)}if(i===1){for(const x of [-2.2,2.2])box(room,1.8,.04,.13,lightMat,x,5.4,1.5)}if(i===2){box(room,6,.04,.1,lightMat,0,5.4,1.5);box(room,7,.06,4,finish,0,.03,0)}if(i===3){for(let k=0;k<4;k++)portal(room,3-k*2.1,9-k*.6,5.7-k*.4)}if(i===4){box(room,4,.04,.13,lightMat,0,5.4,1.3);box(room,6.8,.07,4,finish,0,.03,0)}}
- scene.add(new T.AmbientLight(0xffffff,.8));const fill=new T.DirectionalLight(0xffffff,1.4);fill.position.set(1,7,6);scene.add(fill);
- // 1. Suspended film strip: the sequence is visible without cropping the source.
- const first=groups[0];box(first,8.8,3.6,.14,black,0,2.8,0);for(let i=0;i<3;i++){const x=(i-1)*2.85;frame(first,['assets/ensaios/foto-32.webp','assets/encontro.webp','assets/claro-beijo.webp'][i],2.65,2.85,x,2.8,.12);for(let j=0;j<5;j++){const px=x-1.05+j*.52;box(first,.16,.10,.04,edge,px,4.48,.1);box(first,.16,.10,.04,edge,px,1.12,.1)}}box(first,.04,4.2,.04,edge,-4,4.5,0);box(first,.04,4.2,.04,edge,4,4.5,0);
- // 2. Paired prints, placed as a diptych instead of overlaying and clipping photographs.
- frame(groups[1],'assets/retrato.webp',3.55,3.85,-1.95,2.8,0,.13);frame(groups[1],'assets/ensaios/foto-35.webp',3.55,3.85,1.95,2.8,0,-.13);
- // 3. A physical album: hinged front page, two image surfaces, stacked paper and pedestal.
- const ag=new T.Group();groups[2].add(ag);ag.position.set(0,2.25,.15);ag.rotation.x=-.11;box(groups[2],5.4,1.1,2.5,black,0,.55,0);
- box(ag,6.8,3.8,.22,black);for(let i=0;i<5;i++)box(ag,6.5,3.55,.035,paper,0,0,.14+i*.04);
- album.forEach(entry=>texture(entry.photo));const left=fitPhoto(ag,album[0].photo,2.9,3.12,-1.59,0,.37),right=fitPhoto(ag,album[1].photo,2.9,3.12,1.59,0,.37);box(ag,.07,3.56,.09,edge,0,0,.35);
- const hinge=new T.Group();hinge.position.set(0,0,.40);ag.add(hinge);const turning=box(hinge,3.18,3.52,.025,paper,1.59,0,0);const turnPhoto=fitPhoto(hinge,album[1].photo,2.9,3.12,1.59,0,.025);hinge.visible=false;
- targets.push({kind:'album',mesh:ag});
- // 4. Portal of time: three spatial thresholds and a framed memory beyond.
- const time=groups[3];frame(time,'assets/ensaios/foto-51.webp',3.6,3.25,0,2.5,-3.4);frame(time,'assets/ensaios/foto-13.webp',2.2,2.8,-3.7,2.5,-.4,.28);frame(time,'assets/ensaios/foto-30.webp',2.2,2.8,3.7,2.5,-.4,-.28);
- // 5. An envelope with a real articulated flap and a sliding letter.
- const eg=new T.Group();eg.position.set(0,2.55,0);groups[4].add(eg);box(groups[4],4.8,1.05,2.3,black,0,.525,0);
- box(eg,5.6,3.2,.19,paper);const card=new T.Group();card.position.set(0,0,.14);eg.add(card);box(card,4.7,2.8,.035,mat(0xf1f1f1));fitPhoto(card,'assets/claro-beijo.webp',3.9,2.25,0,0,.04);
- const front=box(eg,5.6,1.72,.09,paper,0,-.72,.25);const fold=new T.Group();fold.position.set(0,1.6,.31);eg.add(fold);
- const shape=new T.Shape();shape.moveTo(-2.8,0);shape.lineTo(2.8,0);shape.lineTo(0,-2.05);shape.closePath();const flapMat=mat(0xd5d5d5,{side:T.DoubleSide});mesh(fold,new T.ShapeGeometry(shape),flapMat);box(eg,.33,.33,.12,edge,0,-.45,.32);targets.push({kind:'letter',mesh:eg});
- function resize(){if(dead)return;const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=Math.max(43,Math.min(82,2*Math.atan(5.2/(10.7*Math.max(.45,camera.aspect)))*180/Math.PI));camera.updateProjectionMatrix();invalidate()}
- function draw(progress,active,nextPage,open,p,reduce,now){
-  if(dead)return false;const dt=lastFrame?Math.min(50,now-lastFrame):16;lastFrame=now;const ease=reduce?1:1-Math.exp(-dt/135);if(travel!==progress){travel=progress;reveal=reduce?1:0}reveal=reduce?1:Math.min(1,reveal+dt/460);eyeX+=(p.x-eyeX)*ease;eyeY+=(p.y-eyeY)*ease;
-  const mobile=camera.aspect<1.15,dist=10.7+(1-reveal)*.65,z=-travel*spacing;camera.position.set(eyeX*(mobile?.16:.38),2.8-eyeY*.15,z+dist);camera.lookAt(eyeX*.12,2.65,z-.4);for(let i=0;i<groups.length;i++){groups[i].visible=i===active;architecture[i].visible=Math.abs(i-travel)<2.1}shell.style.setProperty('--journey-transition','0');
-  if(nextPage!==displayPage&&flip===0){flip=.001;turnPhoto.set(album[(displayPage+1)%album.length].photo)}
-  if(flip>0){flip=reduce?1:Math.min(1,flip+dt/480);hinge.visible=flip<1;hinge.rotation.y=-Math.PI*flip;if(flip===1){displayPage=nextPage;left.set(album[displayPage].photo);right.set(album[(displayPage+1)%album.length].photo);flip=0;hinge.visible=false}}
-  const goal=open?1:0;flap+=(goal-flap)*ease;fold.rotation.x=-Math.PI*.94*flap;card.position.y=flap*1.35;card.position.z=.14+flap*.25;
-  renderer.render(scene,camera);if(!ready&&loaded===textures.size&&loaded>0){ready=true;shell.dataset.engine='webgl';$('#journey-engine').textContent='Experiência imersiva'}if(!ready&&textureErrors>0){queueMicrotask(fallback);return false}
-  return reveal<1||Math.abs(p.x-eyeX)+Math.abs(p.y-eyeY)>.006||flip>0||Math.abs(goal-flap)>.004;
+ // No corridor. One studio-like stage, real spatial objects, and the chosen photo is carried through time.
+ const groups=Array.from({length:5},()=>{const g=new T.Group();world.add(g);return g});
+ const first=photo(groups[0],5.5,4.2);first.set('assets/ensaios/foto-32.webp');const cover=new T.Group();groups[0].add(cover);box(cover,5.65,4.35,.15,gray);box(cover,5.28,3.98,.025,black,0,0,.09);box(cover,1.0,.045,.03,edge,0,0,.12);box(cover,.045,.66,.03,edge,0,0,.12);
+ const lookA=photo(groups[1],3.55,4.25),lookB=photo(groups[1],3.55,4.25);lookA.set('assets/retrato.webp');lookB.set('assets/ensaios/foto-35.webp');
+ const picks=memories.map((m,i)=>{const p=photo(groups[2],3.8,4.5);p.set(m.photo);return p});
+ const future=photo(groups[3],4.75,4.4);const rings=[];for(let i=0;i<4;i++){const m=new T.MeshBasicMaterial({color:0xa0a0a0,transparent:true,opacity:.15});materials.add(m);const r=mesh(groups[3],new T.TorusGeometry(2.8+i*.32,.009,6,88),m,0,0,-.25-i*.24);rings.push(r)}
+ const envelope=new T.Group();groups[4].add(envelope);box(envelope,5.7,3.25,.16,ivory);const final=photo(envelope,4.05,3.55);final.g.position.set(0,0,.13);box(envelope,5.7,1.68,.10,white,0,-.78,.26);
+ const flap=new T.Group();flap.position.set(0,1.63,.32);envelope.add(flap);const shape=new T.Shape();shape.moveTo(-2.85,0);shape.lineTo(2.85,0);shape.lineTo(0,-2.05);shape.closePath();mesh(flap,new T.ShapeGeometry(shape),mat(0xd6d4d1,{side:T.DoubleSide}));box(envelope,.35,.35,.05,gray,0,-.4,.37);
+ function resize(){if(dead)return;const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=Math.max(39,Math.min(85,2*Math.atan(4.05/(11*Math.max(.45,camera.aspect)))*180/Math.PI));camera.updateProjectionMatrix();invalidate()}
+ function draw(s,p,reduce,now){if(dead)return false;const dt=last?Math.min(45,now-last):16;last=now;const ease=reduce?1:1-Math.exp(-dt/125);if(oldScene!==s.scene){oldScene=s.scene;entry=reduce?1:0;dirty=true}entry=reduce?1:Math.min(1,entry+dt/420);x+=(p.x-x)*ease;y+=(p.y-y)*ease;world.rotation.set(-y*.07,x*.12,0);world.position.z=(entry-1)*.52;groups.forEach((g,i)=>g.visible=i===s.scene);
+  const cg=s.revealed?1:0;coverValue+=(cg-coverValue)*ease;cover.position.set(coverValue*5.7,0,.2-coverValue*.1);cover.rotation.y=coverValue*.65;cover.visible=coverValue<.985;
+  const favored=s.look;lookA.g.position.set(favored?-2.25:-1.5,0,favored?-.42:.20);lookB.g.position.set(favored?1.5:2.25,0,favored?.20:-.42);lookA.g.rotation.y=favored?.22:.06;lookB.g.rotation.y=favored?-.06:-.22;lookA.g.scale.setScalar(favored?.82:1);lookB.g.scale.setScalar(favored?1:.82);
+  picks.forEach((p,i)=>{const delta=i-s.memory;p.g.position.set(delta*1.8,Math.abs(delta)*-.16,-Math.abs(delta)*.58);p.g.rotation.y=delta*-.13;p.g.rotation.z=delta*-.045;p.g.scale.setScalar(delta===0?1:.78)});
+  future.set(memories[s.memory].photo);final.set(memories[s.memory].photo);ageValue+=(s.age-ageValue)*ease;future.g.position.z=ageValue*.18;future.g.rotation.z=-.018*ageValue;rings.forEach((r,i)=>{r.material.opacity=i<=Math.round(ageValue)?(.24-i*.025):.045;r.rotation.z=ageValue*.08});
+  const goal=s.letter?1:0;foldValue+=(goal-foldValue)*ease;flap.rotation.x=-Math.PI*.95*foldValue;final.g.position.y=foldValue*1.25;final.g.position.z=.14+foldValue*.26;final.g.visible=foldValue>.06;
+  const ready=s.scene===0?first.ready():s.scene===1?lookA.ready()&&lookB.ready():s.scene===2?picks.every(p=>p.ready()):s.scene===3?future.ready():final.ready();
+  renderer.render(scene,camera);if(errors){queueMicrotask(fallback);return false}shell.dataset.engine=ready?'webgl':'fallback';$('#journey-engine').textContent=ready?'Experiência tridimensional':'Experiência interativa';dirty=false;
+  return entry<1||Math.abs(p.x-x)+Math.abs(p.y-y)>.005||Math.abs(cg-coverValue)>.004||Math.abs(goal-foldValue)>.004||Math.abs(s.age-ageValue)>.005;
  }
- function pick(x,y){const r=view.getBoundingClientRect();mouse.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);for(const t of targets){if(t.mesh.parent.visible&&ray.intersectObject(t.mesh,true).length)return t.kind}return ''}
- function dispose(){if(dead)return;dead=true;textures.forEach(r=>r.map?.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());renderer.dispose();renderer.domElement.remove()}
+ function dispose(){if(dead)return;dead=true;textures.forEach(r=>r.texture?.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());renderer.dispose();renderer.domElement.remove()}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
- return {resize,draw,pick,dispose};
+ return{draw,resize,dispose};
 }
