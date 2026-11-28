@@ -271,3 +271,47 @@ test('fotografias da imersão mantêm proporção e carregam',async({page})=>{
   await expect(photo).toHaveCSS('object-fit','contain');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy();
 });
+
+test('janela do tempo permite escolher idades e mantém fotos reais',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('[data-time="3"]').click();
+  await expect(page.locator('#time-output')).toHaveText('18 anos');
+  await expect(page.locator('#time-title')).toHaveText('Uma parte da própria história.');
+  await expect(page.locator('#time-image')).toHaveAttribute('src','assets/ensaios/foto-51.webp');
+  await expect(page.locator('#time-next')).toBeDisabled();
+  await page.locator('#time-back').click();
+  await expect(page.locator('#time-output')).toHaveText('10 anos');
+  await page.locator('#time-range').press('Home');
+  await expect(page.locator('#time-output')).toHaveText('Nascimento');
+});
+test('sala espacial aceita teclado diretamente',async({page})=>{
+  await page.goto('/imersao.html');
+  const room=page.locator('.room');
+  await room.focus();
+  await room.press('ArrowRight');
+  await expect(page.locator('#caption')).toHaveText('O abraço da família');
+  await room.press('Home');
+  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
+});
+
+test('assinatura visual oferece seleção de fotogramas e perspectivas',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('[data-frame="2"]').click();
+  await expect(page.locator('#legend')).toHaveText('A família reunida');
+  await expect(page.locator('[data-frame="2"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#next').click();
+  await expect(page.locator('[data-frame="0"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-look="100"]').click();
+  await expect(page.locator('#cut')).toHaveValue('100');
+  await expect(page.locator('[data-look="100"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-look="0"]').click();
+  await expect(page.locator('#cut')).toHaveValue('0');
+  await expect(page.locator('#look-note')).toContainText('quem esperou');
+});
+test('capítulos da imersão incluem o futuro',async({page})=>{
+  await page.goto('/imersao.html');
+  await expect(page.locator('.chapter-nav a')).toHaveCount(5);
+  await page.locator('.chapter-nav a[href="#futuro"]').click();
+  await expect(page).toHaveURL(/#futuro$/);
+  await expect(page.locator('.chapter-nav a[href="#futuro"]')).toHaveAttribute('aria-current','location');
+});
