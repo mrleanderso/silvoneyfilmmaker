@@ -397,3 +397,14 @@ test('instalação permite navegar por teclado com movimento reduzido',async({pa
 });
 
 test('jornada principal evita repetição no fluxo de contratação',async({page})=>{await page.goto('/imersao.html');await expect(page.locator('#journey-extra')).not.toHaveAttribute('open','');await expect(page.locator('#olhares')).not.toBeVisible();await expect(page.locator('#data')).toBeVisible();await page.locator('#journey-extra > summary').click();await expect(page.locator('#olhares')).toBeVisible()});
+
+test('Dois Olhares avança por clique sem vincular a cena à rolagem',async({page})=>{
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto('/imersao.html#jornada');await expect(page).toHaveTitle(/Dois Olhares — O primeiro dia\. Para sempre\./);
+ const shell=page.locator('#journey-shell');await expect(shell).toHaveAttribute('data-scene','0');
+ await page.locator('#journey-hotspot').click();await expect(shell).toHaveAttribute('data-scene','1');
+ await page.locator('#journey-next').click();await expect(shell).toHaveAttribute('data-scene','2');
+ await page.locator('#journey-hotspot').click();await expect(shell).toHaveAttribute('data-scene','2');await expect(page.locator('#journey-object-note')).toContainText('primeiro abraço');
+ await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await expect(shell).toHaveAttribute('data-scene','2');
+ await page.locator('[data-journey="4"]').click();await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-object')).toHaveAttribute('aria-expanded','true');await expect(page.locator('#journey-hotspot')).toContainText('Consultar minha data');
+});
