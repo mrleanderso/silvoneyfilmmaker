@@ -76,23 +76,13 @@ test('Partos tem uma coleção única e 18 imagens distintas',()=>{
   assert.equal((main.match(/href="https:\/\/wa\.me\//g)||[]).length,2);
 });
 
-test('Entre instantes mantém quatro capítulos e seis fotografias originais',()=>{
+test('Dois olhares reúne vídeo, câmera e contato',()=>{
   const html=pages['imersao.html'];
-  assert.equal((html.match(/class="im-scene"/g)||[]).length,4);
-  const photos=[...html.matchAll(/<a class="im-photo[^"]*" href="([^"]+)"/g)].map(m=>m[1]);
-  assert.equal(photos.length,6);
-  assert.equal(new Set(photos).size,6);
-  for(const p of photos)assert.ok(fs.existsSync(path.join(root,p)));
-  assert.match(html,/<noscript>/);
-  assert.match(html,/id="im-sound" aria-pressed="false" hidden/);
-  assert.match(html,/Conversa guiada · automática/);
-  assert.match(html,/href="partos.html#cobertura"/);
-  assert.match(pages['partos.html'],/href="imersao.html"/);
-  assert.match(pages['links.html'],/href="\/imersao.html"/);
+  for(const item of ['id="camera"','assets/quando-voce-chegou.mp4','https://wa.me/5565984010597'])assert.ok(html.includes(item));
+  assert.ok(pages['links.html'].includes('href="/imersao.html"'));
 });
-test('imersão reativa preserva alternativa calma e áudio opcional',()=>{
+test('imersão oferece controle de trilha e movimento reduzido',()=>{
+  assert.match(pages['imersao.html'],/id="sound"/);
   assert.match(read('css/immersion.css'),/prefers-reduced-motion:reduce/);
-  assert.match(read('js/immersion.js'),/pointermove/);
   assert.match(read('js/immersion.js'),/visibilitychange/);
-  assert.match(read('js/immersion.js'),/encodeURIComponent\(text\)/);
 });

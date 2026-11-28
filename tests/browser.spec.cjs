@@ -144,7 +144,7 @@ test('exposição contínua, navegação e ampliação',async({page})=>{
 test('link da bio chega à galeria 3D',async({page})=>{
   await page.goto('/links');
   await page.locator('a[href="/imersao.html"]').click();
-  await expect(page.locator('h1')).toContainText('Quando você');
+  await expect(page.locator('h1')).toContainText('como foi quando eu nasci?');
 });
 test('primeiro ato e galeria funcionam sem JavaScript',async({browser})=>{
   const context=await browser.newContext({javaScriptEnabled:false});
@@ -189,43 +189,14 @@ test('exposição sem sobreposição e navegação nativa',async({page})=>{
   }
 });
 
-test('imersão reage ao ponteiro e mantém capítulos acessíveis',async({page})=>{
-  await page.emulateMedia({reducedMotion:'no-preference'});
+test('Dois olhares permite trocar a foto, mover a câmera e assistir ao curta',async({page})=>{
   await page.goto('/imersao.html');
-  await expect(page.locator('.im-stage')).toHaveAttribute('data-mode','immersive');
-  for(let i=0;i<4;i++){
-    await page.locator('[data-scene-go="'+i+'"]').click();
-    await expect(page.locator('#scene-'+i)).toBeVisible();
-    await expect(page.locator('.im-scene:visible')).toHaveCount(1);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-  }
-  await page.locator('[data-scene-go="0"]').click();
-  await page.locator('.story-art:visible').hover();
-  await expect.poll(()=>page.locator('.im-stage').evaluate(el=>el.style.getPropertyValue('--mx'))).not.toBe('');
-  await page.locator('.im-photo:visible').first().click();
-  await expect(page.locator('.im-dialog')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.im-dialog')).not.toBeVisible();
-});
-test('conversa guiada prepara mensagem sem envio automático',async({page})=>{
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/imersao.html');
-  await page.locator('[data-scene-go="3"]').click();
-  await page.getByRole('button',{name:'Cesárea',exact:true}).click();
-  await page.getByRole('button',{name:'Fotografias e filme',exact:true}).click();
-  const href=await page.locator('.im-send').getAttribute('href');
-  expect(decodeURIComponent(href)).toContain('Tipo de parto: Cesárea');
-  expect(decodeURIComponent(href)).toContain('Interesse: Fotografias e filme');
-  await page.getByRole('button',{name:'Recomeçar'}).click();
-  await expect(page.getByRole('button',{name:'Parto normal',exact:true})).toBeVisible();
-});
-test('vista calma e alternativa sem JavaScript',async({page,browser})=>{
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/imersao.html');
-  await expect(page.locator('.im-stage')).toHaveAttribute('data-mode','flat');
-  await expect(page.locator('.im-scene:visible')).toHaveCount(4);
-  const c=await browser.newContext({javaScriptEnabled:false});const p=await c.newPage();
-  await p.goto('http://127.0.0.1:4173/imersao.html');
-  await expect(p.locator('.im-scene:visible')).toHaveCount(4);
-  await c.close();
+  await page.getByRole('button',{name:'Próxima fotografia'}).click();
+  await expect(page.locator('#legend')).toHaveText('O primeiro beijo');
+  await page.locator('#camera').press('End');
+  await expect(page.locator('#caption')).toHaveText('O abraço da família');
+  await page.locator('#watch').click();
+  await expect(page.locator('dialog video')).toBeVisible();
+  await page.getByRole('button',{name:'Fechar ×'}).click();
+  await expect(page.locator('dialog')).not.toBeVisible();
 });
