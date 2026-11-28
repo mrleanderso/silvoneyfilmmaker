@@ -1,4 +1,4 @@
-/* Dois Olhares — a single camera, five installations. No visitor data is sent by this module.
+/* Dois Olhares — O primeiro dia. Para sempre. Five click-driven cinematic scenes. No visitor data is sent by this module.
    Three.js is loaded only near the exhibit; the DOM fallback remains functional. */
 const $=s=>document.querySelector(s);
 const shell=$('#journey-shell'),track=$('#journey-track'),view=$('#journey-viewport'),host=$('#journey-canvas'),motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -15,15 +15,18 @@ const album=[
  {photo:'assets/ensaios/foto-30.webp',caption:'03 · Carinho na maternidade.'},
  {photo:'assets/ensaios/foto-31.webp',caption:'04 · O primeiro beijo.'}
 ];
-let current=0,page=0,letterOpen=false,manualStill=false,visible=false,engine=null,loading=false,failed=false,raf=0,scrollRAF=0,pointer={x:0,y:0},gesture=null,scrollProgress=0,manualUntil=0;
+let current=0,page=0,letterOpen=false,manualStill=false,visible=false,engine=null,loading=false,failed=false,raf=0,pointer={x:0,y:0},gesture=null,sceneTarget=0;
 const still=()=>manualStill||motion.matches;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const nav=[...document.querySelectorAll('[data-journey]')],object=$('#journey-object'),note=$('#journey-object-note'),cta=$('#journey-cta');
+const nav=[...document.querySelectorAll('[data-journey]')],object=$('#journey-object'),note=$('#journey-object-note'),cta=$('#journey-cta'),hotspot=$('#journey-hotspot');
+const actions=['Conhecer o primeiro encontro','Descobrir as lembranças','Virar a página','Conhecer a carta','Abrir a carta'];
+function syncHotspot(){const label=current===2?(page===album.length-1?'Rever álbum':'Virar a página'):current===4?(letterOpen?'Consultar minha data':'Abrir a carta'):actions[current];hotspot.textContent=label+' ↗';hotspot.setAttribute('aria-label',label);view.classList.toggle('is-interactive',true);if(current===4)hotspot.setAttribute('aria-expanded',String(letterOpen));else hotspot.removeAttribute('aria-expanded')}
 function refreshObject(){
  object.hidden=current!==2&&current!==4;cta.hidden=current!==4||!letterOpen;note.textContent='';
  if(current===2){object.textContent=page===album.length-1?'Voltar à primeira página ↗':'Virar a página ↗';note.textContent=album[page].caption+' / '+album[(page+1)%album.length].caption;$('#journey-fallback-photo').src=album[page].photo;$('#journey-fallback-secondary').src=album[(page+1)%album.length].photo}
  if(current===4){object.textContent=letterOpen?'Fechar carta':'Abrir a carta ↗';note.textContent=letterOpen?'Você talvez não se lembre desse dia. Mas poderá ver o quanto já era amado.':'';object.setAttribute('aria-expanded',String(letterOpen));shell.classList.toggle('letter-open',letterOpen)}
  else{object.removeAttribute('aria-expanded');shell.classList.remove('letter-open')}
+ syncHotspot();
 }
 function setScene(index,announce=false){
  const i=clamp(Math.round(index),0,4);if(i===current&&shell.dataset.initialized)return;current=i;shell.dataset.initialized='true';shell.dataset.scene=String(i);
@@ -31,29 +34,24 @@ function setScene(index,announce=false){
  nav.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));$('#journey-prev').disabled=i===0;$('#journey-next').disabled=i===4;refreshObject();
  if(announce)$('#journey-live').textContent=entry.k+'. '+entry.title;
 }
-function measureScroll(){const sticky=track.querySelector('.journey-sticky'),style=getComputedStyle(sticky),top=parseFloat(style.top)||0,span=Math.max(0,track.offsetHeight-sticky.offsetHeight);if(style.position!=='sticky'){ $('#journey-hint').textContent='Deslize ou use as setas';return}$('#journey-hint').textContent='Role ou use as setas';
- if(span<5||still())return;const p=clamp((top-track.getBoundingClientRect().top)/span,0,1)*4;
- if(performance.now()<manualUntil)return;scrollProgress=p;setScene(p);
-}
-function go(i){const target=clamp(i,0,4);scrollProgress=target;setScene(target,true);manualUntil=performance.now()+650;
- const sticky=track.querySelector('.journey-sticky'),top=parseFloat(getComputedStyle(sticky).top)||0,span=Math.max(0,track.offsetHeight-sticky.offsetHeight);
- if(span>5&&!still()&&getComputedStyle(sticky).position==='sticky')window.scrollTo({top:window.scrollY+track.getBoundingClientRect().top-top+span*target/4,behavior:'auto'});
+function go(i){const target=clamp(i,0,4);if(target===current)return;sceneTarget=target;setScene(target,true);
+ if(!still()){view.classList.remove('scene-reveal');void view.offsetWidth;view.classList.add('scene-reveal')}
  invalidate();
 }
+function act(){if(current===2){object.click()}else if(current===4){if(letterOpen){document.getElementById('data').scrollIntoView({block:'start',behavior:still()?'auto':'smooth'});document.querySelector('#data h2')?.focus({preventScroll:true})}else object.click()}else go(current+1)}
 function invalidate(){if(!raf&&visible&&!document.hidden&&engine)raf=requestAnimationFrame(tick)}
-function tick(now){raf=0;if(!engine||!visible||document.hidden)return;try{const moving=engine.draw(scrollProgress,current,page,letterOpen,pointer,still(),now);if(moving)invalidate()}catch{fallback()}}
-function scheduleScroll(){if(!scrollRAF)scrollRAF=requestAnimationFrame(()=>{scrollRAF=0;measureScroll();invalidate()})}
-nav.forEach(b=>b.onclick=()=>go(+b.dataset.journey));$('#journey-prev').onclick=()=>go(current-1);$('#journey-next').onclick=()=>go(current+1);
+function tick(now){raf=0;if(!engine||!visible||document.hidden)return;try{const moving=engine.draw(sceneTarget,current,page,letterOpen,pointer,still(),now);if(moving)invalidate()}catch{fallback()}}
+hotspot.onclick=act;nav.forEach(b=>b.onclick=()=>go(+b.dataset.journey));$('#journey-prev').onclick=()=>go(current-1);$('#journey-next').onclick=()=>go(current+1);
 object.onclick=()=>{if(current===2){page=(page+1)%album.length;refreshObject();invalidate()}else if(current===4){letterOpen=!letterOpen;refreshObject();invalidate()}};
-view.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?0:e.key==='End'?4:current+(e.key==='ArrowLeft'?-1:1))}else if(e.key==='Enter'&&(current===2||current===4)){e.preventDefault();object.click()}});
+view.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?0:e.key==='End'?4:current+(e.key==='ArrowLeft'?-1:1))}else if(e.key==='Enter'&&e.target===view){e.preventDefault();if(current===4&&letterOpen)object.click();else act()}});
 view.addEventListener('pointermove',e=>{if(still()||e.pointerType==='touch')return;const r=view.getBoundingClientRect();pointer.x=clamp((e.clientX-r.left)/r.width*2-1,-1,1);pointer.y=clamp((e.clientY-r.top)/r.height*2-1,-1,1);shell.style.setProperty('--jx',pointer.x.toFixed(3));shell.style.setProperty('--jy',pointer.y.toFixed(3));invalidate()});
 view.addEventListener('pointerleave',()=>{pointer={x:0,y:0};shell.style.setProperty('--jx','0');shell.style.setProperty('--jy','0');invalidate()});
-view.addEventListener('pointerdown',e=>{if(e.button!==0)return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY};try{view.setPointerCapture(e.pointerId)}catch{}});
-view.addEventListener('pointerup',e=>{if(!gesture||gesture.id!==e.pointerId)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy))go(current+(dx<0?1:-1));else if(Math.abs(dx)<8&&Math.abs(dy)<8&&engine&&shell.dataset.engine==='webgl'){const hit=engine.pick(e.clientX,e.clientY);if(hit==='album'&&current===2||hit==='letter'&&current===4)object.click()}else if(Math.abs(dx)<8&&Math.abs(dy)<8&&(current===2||current===4))object.click()});
+view.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,a'))return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY};try{view.setPointerCapture(e.pointerId)}catch{}});
+view.addEventListener('pointerup',e=>{if(!gesture||gesture.id!==e.pointerId)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy))go(current+(dx<0?1:-1));else if(Math.abs(dx)<8&&Math.abs(dy)<8){if(current===4&&letterOpen)object.click();else act()}});
 view.addEventListener('pointercancel',()=>gesture=null);view.addEventListener('lostpointercapture',()=>gesture=null);
-function updateMotion(){shell.classList.toggle('is-still',still());track.classList.toggle('is-still',still());$('#journey-motion').setAttribute('aria-pressed',String(still()));$('#journey-motion').textContent=still()?'Ativar movimento':'Reduzir movimento';if(still()){scrollProgress=current;pointer={x:0,y:0};shell.style.setProperty('--jx','0');shell.style.setProperty('--jy','0')}else if(visible)loadEngine();invalidate()}
-$('#journey-motion').onclick=()=>{if(motion.matches)return;manualStill=!manualStill;updateMotion();if(!still())go(current)};$('#journey-motion').disabled=motion.matches;motion.addEventListener('change',()=>{$('#journey-motion').disabled=motion.matches});motion.addEventListener('change',updateMotion);
-window.addEventListener('scroll',scheduleScroll,{passive:true});window.addEventListener('resize',()=>{engine?.resize();scheduleScroll()});document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else invalidate()});
+function updateMotion(){shell.classList.toggle('is-still',still());track.classList.toggle('is-still',still());$('#journey-motion').setAttribute('aria-pressed',String(still()));$('#journey-motion').textContent=still()?'Ativar movimento':'Reduzir movimento';if(still()){sceneTarget=current;pointer={x:0,y:0};shell.style.setProperty('--jx','0');shell.style.setProperty('--jy','0')}else if(visible)loadEngine();invalidate()}
+$('#journey-motion').onclick=()=>{if(motion.matches)return;manualStill=!manualStill;updateMotion();if(!still())invalidate()};$('#journey-motion').disabled=motion.matches;motion.addEventListener('change',()=>{$('#journey-motion').disabled=motion.matches});motion.addEventListener('change',updateMotion);
+window.addEventListener('resize',()=>{engine?.resize();invalidate()});document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else invalidate()});
 function fallback(){failed=true;shell.dataset.engine='fallback';$('#journey-engine').textContent='Modo leve';engine?.dispose();engine=null}
 async function loadEngine(){
  if(loading||failed||engine||still())return;loading=true;
@@ -64,15 +62,15 @@ async function loadEngine(){
 }
 if('IntersectionObserver'in window){
  const near=new IntersectionObserver(es=>{if(es[0].isIntersecting){loadEngine();near.disconnect()}},{rootMargin:'350px'});near.observe(view);
- const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible){measureScroll();invalidate()}else{cancelAnimationFrame(raf);raf=0}},{threshold:.02});io.observe(view);
+ const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible){loadEngine();invalidate()}else{cancelAnimationFrame(raf);raf=0}},{threshold:.02});io.observe(view);
 }else{visible=true;loadEngine()}
-setScene(0);updateMotion();scheduleScroll();
+setScene(0);updateMotion();
 
 function buildWorld(T){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1.25:1.65));renderer.setClearColor(0x101010);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;host.append(renderer.domElement);
  const scene=new T.Scene();scene.background=new T.Color(0x101010);scene.fog=new T.Fog(0x101010,15,43);
  const camera=new T.PerspectiveCamera(43,1,.1,110),ray=new T.Raycaster(),mouse=new T.Vector2();
- const spacing=16,groups=[],architecture=[],textures=new Map(),loader=new T.TextureLoader(),targets=[],materials=new Set(),geometries=new Set();let dead=false,travel=scrollProgress,eyeX=0,eyeY=0,flip=0,flap=0,displayPage=0,lastFrame=0,ready=false,loaded=0,textureErrors=0;
+ const spacing=16,groups=[],architecture=[],textures=new Map(),loader=new T.TextureLoader(),targets=[],materials=new Set(),geometries=new Set();let dead=false,travel=sceneTarget,reveal=1,eyeX=0,eyeY=0,flip=0,flap=0,displayPage=0,lastFrame=0,ready=false,loaded=0,textureErrors=0;
  const mat=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness:.82,metalness:.08,...extra});materials.add(m);return m};
  const black=mat(0x151515),wall=mat(0x272727),paper=mat(0xe4e4e4),edge=mat(0x9a9a9a,{metalness:.55,roughness:.38}),floor=mat(0x1c1c1c,{roughness:.76});
  const lightMat=new T.MeshBasicMaterial({color:0xe4e4e4});materials.add(lightMat);
@@ -108,13 +106,13 @@ function buildWorld(T){
  const shape=new T.Shape();shape.moveTo(-2.8,0);shape.lineTo(2.8,0);shape.lineTo(0,-2.05);shape.closePath();const flapMat=mat(0xd5d5d5,{side:T.DoubleSide});mesh(fold,new T.ShapeGeometry(shape),flapMat);box(eg,.33,.33,.12,edge,0,-.45,.32);targets.push({kind:'letter',mesh:eg});
  function resize(){if(dead)return;const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=Math.max(43,Math.min(82,2*Math.atan(5.2/(10.7*Math.max(.45,camera.aspect)))*180/Math.PI));camera.updateProjectionMatrix();invalidate()}
  function draw(progress,active,nextPage,open,p,reduce,now){
-  if(dead)return false;const dt=lastFrame?Math.min(50,now-lastFrame):16;lastFrame=now;const ease=reduce?1:1-Math.exp(-dt/135);travel+=(progress-travel)*ease;eyeX+=(p.x-eyeX)*ease;eyeY+=(p.y-eyeY)*ease;
-  const mobile=camera.aspect<1.15,dist=10.7,z=-travel*spacing;camera.position.set(eyeX*(mobile?.16:.38),2.8-eyeY*.15,z+dist);camera.lookAt(eyeX*.12,2.65,z-.4);const nearest=clamp(Math.floor(travel+.39),0,4);for(let i=0;i<groups.length;i++){groups[i].visible=i>=nearest&&i<=nearest+1;architecture[i].visible=Math.abs(i-travel)<2.1}const transition=Math.abs(travel-Math.round(travel));shell.style.setProperty('--journey-transition',String(reduce?0:Math.min(.38,transition*.62)));
+  if(dead)return false;const dt=lastFrame?Math.min(50,now-lastFrame):16;lastFrame=now;const ease=reduce?1:1-Math.exp(-dt/135);if(travel!==progress){travel=progress;reveal=reduce?1:0}reveal=reduce?1:Math.min(1,reveal+dt/460);eyeX+=(p.x-eyeX)*ease;eyeY+=(p.y-eyeY)*ease;
+  const mobile=camera.aspect<1.15,dist=10.7+(1-reveal)*.65,z=-travel*spacing;camera.position.set(eyeX*(mobile?.16:.38),2.8-eyeY*.15,z+dist);camera.lookAt(eyeX*.12,2.65,z-.4);for(let i=0;i<groups.length;i++){groups[i].visible=i===active;architecture[i].visible=Math.abs(i-travel)<2.1}shell.style.setProperty('--journey-transition','0');
   if(nextPage!==displayPage&&flip===0){flip=.001;turnPhoto.set(album[(displayPage+1)%album.length].photo)}
   if(flip>0){flip=reduce?1:Math.min(1,flip+dt/480);hinge.visible=flip<1;hinge.rotation.y=-Math.PI*flip;if(flip===1){displayPage=nextPage;left.set(album[displayPage].photo);right.set(album[(displayPage+1)%album.length].photo);flip=0;hinge.visible=false}}
   const goal=open?1:0;flap+=(goal-flap)*ease;fold.rotation.x=-Math.PI*.94*flap;card.position.y=flap*1.35;card.position.z=.14+flap*.25;
   renderer.render(scene,camera);if(!ready&&loaded===textures.size&&loaded>0){ready=true;shell.dataset.engine='webgl';$('#journey-engine').textContent='Experiência imersiva'}if(!ready&&textureErrors>0){queueMicrotask(fallback);return false}
-  return Math.abs(progress-travel)>.002||Math.abs(p.x-eyeX)+Math.abs(p.y-eyeY)>.006||flip>0||Math.abs(goal-flap)>.004;
+  return reveal<1||Math.abs(p.x-eyeX)+Math.abs(p.y-eyeY)>.006||flip>0||Math.abs(goal-flap)>.004;
  }
  function pick(x,y){const r=view.getBoundingClientRect();mouse.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);for(const t of targets){if(t.mesh.parent.visible&&ray.intersectObject(t.mesh,true).length)return t.kind}return ''}
  function dispose(){if(dead)return;dead=true;textures.forEach(r=>r.map?.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());renderer.dispose();renderer.domElement.remove()}
