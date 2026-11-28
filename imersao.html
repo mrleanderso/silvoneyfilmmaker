@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://silvoneyfilmmaker.vercel.app/imersao.html">
 <meta name="description" content="Uma experiência interativa sobre o nascimento. Fotografia e filmes de parto em Cuiabá.">
 <link rel="stylesheet" href="/css/immersion.css?v=16">
-<link rel="stylesheet" href="/css/concierge.css?v=1">
+<link rel="stylesheet" href="/css/concierge.css?v=2">
 </head>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
@@ -39,7 +39,7 @@
 <dialog class="movie" aria-label="Curta sobre o nascimento"><form method="dialog"><button class="quiet">Fechar ×</button></form><video controls playsinline preload="none" src="assets/quando-voce-chegou.mp4"></video><p>Montagem fotográfica com imagens do acervo de Silvoney.</p></dialog>
 <dialog class="scene-dialog" aria-label="Sala de memórias em tela ampla"><div class="scene-dialog-head"><span>DOIS OLHARES / EXPOSIÇÃO</span><form method="dialog"><button class="quiet">Sair da sala ×</button></form></div><div id="scene-slot"></div></dialog>
 <dialog class="photo-dialog" aria-label="Fotografia ampliada"><form method="dialog"><button class="quiet">Fechar fotografia ×</button></form><img alt=""><div class="photo-dialog-nav"><button class="quiet" id="photo-prev" aria-label="Fotografia ampliada anterior">‹</button><p aria-live="polite"></p><button class="quiet" id="photo-next" aria-label="Próxima fotografia ampliada">›</button></div><p class="photo-error" hidden>Não foi possível carregar a fotografia. <button class="quiet" id="photo-retry">Tentar novamente</button></p></dialog>
-<button class="guide-launch" id="guide-launch" type="button" data-concierge="start" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 28 28" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 13a10 10 0 0 1-10 10H5l2-5a10 10 0 1 1 17-5Z"/><path d="M9 13h10M9 16h6"/></svg><span>Posso te ajudar?</span></button>
+<button class="guide-launch" id="guide-launch" type="button" aria-label="Abrir guia de atendimento" data-concierge="start" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 28 28" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 13a10 10 0 0 1-10 10H5l2-5a10 10 0 1 1 17-5Z"/><path d="M9 13h10M9 16h6"/></svg><span>Posso te ajudar?</span></button>
 <dialog class="guide-dialog" id="guide-dialog" aria-labelledby="guide-title">
 <div class="guide-header"><div class="guide-mark" aria-hidden="true"><svg viewBox="0 0 32 24"><rect x="1" y="1" width="21" height="16" rx="1" fill="none" stroke="currentColor"/><rect x="10" y="6" width="21" height="16" rx="1" fill="none" stroke="currentColor"/></svg></div><div><h2 id="guide-title">Vamos falar do seu parto?</h2><p>Guia interativo · não é atendimento ao vivo</p></div><form method="dialog"><button type="submit" class="guide-close" aria-label="Fechar conversa">×</button></form></div>
 <div class="guide-status"><span id="guide-stage">Conheça seus registros</span><button type="button" id="guide-reset">Recomeçar</button></div>
@@ -49,6 +49,6 @@
 <div class="guide-footer"><a id="guide-wa" href="https://wa.me/5565984010597?text=Ol%C3%A1%2C%20Silvoney!%20Gostaria%20de%20saber%20mais%20sobre%20fotografia%20e%20filmes%20de%20parto." target="_blank" rel="noopener noreferrer">Falar com Silvoney no WhatsApp <span aria-hidden="true">↗</span></a><p>As respostas ficam nesta página. Só os dados escolhidos vão na mensagem que você decidir enviar.</p></div>
 </dialog>
 <audio id="score" loop preload="none" src="assets/entre-instantes.mp3"></audio>
-<noscript><style>.portal-nav,.portal-tools,.rail,.enter-room,.letter-options,.sound,#watch,#speak,#cut,.split-handle,.choices,.booking label,.booking input,.booking fieldset,.explore span,.time-controls,.time-shortcut,.contact-sheet,.look-controls,.guide-launch,[data-concierge]{display:none!important}.glass:nth-of-type(2){transform:translateX(-50%);z-index:3}.glass:nth-of-type(1),.glass:nth-of-type(3){display:none}.split .upper{clip-path:none}</style><p class="no-js-note">As interações precisam de JavaScript. O contato por WhatsApp continua disponível.</p></noscript><script defer src="/js/immersion.js?v=15"></script>
-<script defer src="/js/concierge.js?v=1"></script>
+<noscript><style>.portal-nav,.portal-tools,.rail,.enter-room,.letter-options,.sound,#watch,#speak,#cut,.split-handle,.choices,.booking label,.booking input,.booking fieldset,.explore span,.time-controls,.time-shortcut,.contact-sheet,.look-controls,.guide-launch,[data-concierge]{display:none!important}.glass:nth-of-type(2){transform:translateX(-50%);z-index:3}.glass:nth-of-type(1),.glass:nth-of-type(3){display:none}.split .upper{clip-path:none}</style><p class="no-js-note">As interações precisam de JavaScript. O contato por WhatsApp continua disponível.</p></noscript><script defer src="/js/immersion.js?v=16"></script>
+<script defer src="/js/concierge.js?v=2"></script>
 </body></html>
