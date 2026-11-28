@@ -316,63 +316,14 @@ test('capítulos da imersão incluem o futuro',async({page})=>{
   await expect(page.locator('.chapter-nav a[href="#futuro"]')).toHaveAttribute('aria-current','location');
 });
 
-test('guia conversa e prepara WhatsApp sem enviar texto livre',async({page})=>{
+test('imersão sem chat mantém contato direto e escolhas de cobertura',async({page})=>{
  await page.goto('/imersao.html');
- await page.locator('.hero [data-concierge="start"]').click();
- await expect(page.locator('#guide-dialog')).toBeVisible();
- await page.locator('[data-guide-option="both"]').click();
- await expect(page.locator('#guide-stage')).toContainText('Tipo de parto');
- await page.locator('[data-guide-option="cesarean"]').click();
- await page.locator('.guide-month-row input').fill('2027-02');
- await page.getByRole('button',{name:'Confirmar mês'}).click();
- await expect(page.locator('#guide-stage')).toContainText('pronta');
- const link=decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'));
- expect(link).toContain('Fotografia e filme');expect(link).toContain('Cesárea');expect(link).toContain('02/2027');
- await page.locator('#guide-text').fill('Qual o valor?');
- await page.locator('#guide-input button').click();
- await expect(page.locator('#guide-log')).toContainText('O valor depende');
- expect(decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'))).not.toContain('Qual o valor?');
- await page.keyboard.press('Escape');
- await expect(page.locator('.hero [data-concierge="start"]')).toBeFocused();
-});
-test('guia contextual responde e preserva o caminho direto',async({page})=>{
- await page.goto('/imersao.html');
- await page.locator('[data-concierge="coverage"]').click();
- await expect(page.locator('#guide-log')).toContainText('Você pode escolher fotografia');
- await page.keyboard.press('Escape');
- await expect(page.locator('#contact')).toHaveAttribute('href',/wa\.me/);
-});
-
-test('guia leva escolhas ao orçamento direto',async({page})=>{
- await page.goto('/imersao.html');
- await page.locator('.hero [data-concierge="start"]').click();
- await page.locator('[data-guide-option="photo"]').click();
- await page.locator('#guide-text').fill('normal');
- await page.locator('#guide-input button').click();
- await page.locator('#guide-text').fill('3/2027');
- await page.locator('#guide-input button').click();
- await page.keyboard.press('Escape');
- await expect(page.locator('#month')).toHaveValue('2027-03');
- await expect(page.locator('[data-choice="Fotografia"]')).toHaveAttribute('aria-pressed','true');
- expect(decodeURIComponent(await page.locator('#contact').getAttribute('href'))).toContain('Parto normal');
-});
-
-test('guia aceita mês por extenso e permite voltar',async({page})=>{
- await page.goto('/imersao.html');await page.locator('.hero [data-concierge="start"]').click();
- await page.locator('#guide-text').fill('Quanto tempo demora para receber as fotos?');await page.locator('#guide-input button').click();
- await expect(page.locator('#guide-log')).toContainText('20 dias úteis');
- await page.locator('[data-guide-option="film"]').click();await page.locator('[data-guide-option="normal"]').click();
- await page.locator('#guide-text').fill('março de 2027');await page.locator('#guide-input button').click();
- await expect(page.locator('#guide-summary')).toContainText('03/2027');
- await page.locator('#guide-back').click();await expect(page.locator('#guide-stage')).toContainText('Previsão');
-});
-test('dúvida livre só entra no WhatsApp por escolha explícita',async({page})=>{
- await page.goto('/imersao.html');await page.locator('.hero [data-concierge="start"]').click();
- await page.locator('#guide-text').fill('É possível combinar um detalhe especial?');await page.locator('#guide-input button').click();
- await expect(page.locator('#guide-question-draft')).toBeVisible();
- expect(decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'))).not.toContain('detalhe especial');
- await page.getByRole('button',{name:'Incluir dúvida no WhatsApp'}).click();
- expect(decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'))).toContain('detalhe especial');
- await page.getByRole('button',{name:'Remover dúvida'}).click();
- expect(decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'))).not.toContain('detalhe especial');
+ await expect(page.locator('#guide-dialog, #guide-launch, [data-concierge]')).toHaveCount(0);
+ await page.locator('.hero-actions a[href="#data"]').click();
+ await expect(page).toHaveURL(/#data$/);
+ await page.locator('[data-choice="Fotografia"]').click();
+ await expect(page.locator('#coverage-benefit')).toContainText('galeria digital');
+ await page.locator('#month').fill('2027-03');
+ const link=decodeURIComponent(await page.locator('#contact').getAttribute('href'));
+ expect(link).toContain('Fotografia');expect(link).toContain('03/2027');
 });
