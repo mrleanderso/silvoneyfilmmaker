@@ -315,3 +315,44 @@ test('capítulos da imersão incluem o futuro',async({page})=>{
   await expect(page).toHaveURL(/#futuro$/);
   await expect(page.locator('.chapter-nav a[href="#futuro"]')).toHaveAttribute('aria-current','location');
 });
+
+test('guia conversa e prepara WhatsApp sem enviar texto livre',async({page})=>{
+ await page.goto('/imersao.html');
+ await page.locator('.hero [data-concierge="start"]').click();
+ await expect(page.locator('#guide-dialog')).toBeVisible();
+ await page.locator('[data-guide-option="both"]').click();
+ await expect(page.locator('#guide-stage')).toContainText('Tipo de parto');
+ await page.locator('[data-guide-option="cesarean"]').click();
+ await page.locator('.guide-month-row input').fill('2027-02');
+ await page.getByRole('button',{name:'Confirmar mês'}).click();
+ await expect(page.locator('#guide-stage')).toContainText('pronta');
+ const link=decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'));
+ expect(link).toContain('Fotografia e filme');expect(link).toContain('Cesárea');expect(link).toContain('02/2027');
+ await page.locator('#guide-text').fill('Qual o valor?');
+ await page.locator('#guide-input button').click();
+ await expect(page.locator('#guide-log')).toContainText('O valor depende');
+ expect(decodeURIComponent(await page.locator('#guide-wa').getAttribute('href'))).not.toContain('Qual o valor?');
+ await page.keyboard.press('Escape');
+ await expect(page.locator('.hero [data-concierge="start"]')).toBeFocused();
+});
+test('guia contextual responde e preserva o caminho direto',async({page})=>{
+ await page.goto('/imersao.html');
+ await page.locator('[data-concierge="coverage"]').click();
+ await expect(page.locator('#guide-log')).toContainText('Você pode escolher fotografia');
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#contact')).toHaveAttribute('href',/wa\.me/);
+});
+
+test('guia leva escolhas ao orçamento direto',async({page})=>{
+ await page.goto('/imersao.html');
+ await page.locator('.hero [data-concierge="start"]').click();
+ await page.locator('[data-guide-option="photo"]').click();
+ await page.locator('#guide-text').fill('normal');
+ await page.locator('#guide-input button').click();
+ await page.locator('#guide-text').fill('3/2027');
+ await page.locator('#guide-input button').click();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#month')).toHaveValue('2027-03');
+ await expect(page.locator('[data-choice="Fotografia"]')).toHaveAttribute('aria-pressed','true');
+ expect(decodeURIComponent(await page.locator('#contact').getAttribute('href'))).toContain('Parto normal');
+});
