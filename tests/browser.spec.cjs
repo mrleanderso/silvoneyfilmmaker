@@ -198,7 +198,7 @@ test('Dois olhares permite trocar a foto, mover a câmera e assistir ao curta',a
   await page.locator('#watch').click();
   await expect(page.locator('dialog video')).toBeVisible();
   await page.getByRole('button',{name:'Fechar ×'}).click();
-  await expect(page.locator('dialog')).not.toBeVisible();
+  await expect(page.locator('.movie')).not.toBeVisible();
 });
 
 
@@ -245,4 +245,29 @@ test('imersão respeita movimento reduzido',async({page})=>{
   await expect(page.locator('#room-next')).toBeVisible();
   await page.locator('#room-next').click();
   await expect(page.locator('#caption')).toHaveText('O abraço da família');
+});
+
+test('sala em tela ampla mantém controles e devolve o foco',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('#enter-room').click();
+  await expect(page.locator('.scene-dialog')).toBeVisible();
+  await expect(page.locator('.scene-dialog #camera')).toBeVisible();
+  await page.locator('[data-stop="0"]').click();
+  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
+  await page.locator('#room-expand').click();
+  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro olhar');
+  await page.locator('#photo-next').click();
+  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro colo');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#room-expand')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#enter-room')).toBeFocused();
+  await expect(page.locator('#scene-home #camera')).toBeVisible();
+});
+test('fotografias da imersão mantêm proporção e carregam',async({page})=>{
+  await page.goto('/imersao.html');
+  const photo=page.locator('.photo-mat img');
+  await expect.poll(()=>photo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBeTruthy();
+  await expect(photo).toHaveCSS('object-fit','contain');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy();
 });
