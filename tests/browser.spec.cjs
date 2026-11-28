@@ -356,3 +356,23 @@ test('janela do tempo funciona por teclado',async({page})=>{
  await page.goto('/imersao.html');const stage=page.locator('.time-stage');await stage.focus();await stage.press('End');
  await expect(page.locator('#time-output')).toHaveText('18 anos');await stage.press('ArrowLeft');await expect(page.locator('#time-output')).toHaveText('10 anos');
 });
+
+test('trilha inicia com volume discreto e botão de silêncio',async({page})=>{
+ await page.goto('/imersao.html');
+ expect(await page.locator('#score').evaluate(audio=>audio.volume)).toBeCloseTo(.035,3);
+ await expect(page.locator('#sound')).toHaveAttribute('aria-pressed','false');
+ await page.locator('#sound').click();
+ await expect(page.locator('#sound')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#sound').click();
+ await expect(page.locator('#score').evaluate(audio=>audio.paused)).toBeTruthy();
+});
+test('viagem no tempo não reinicia ao continuar',async({page})=>{
+ await page.goto('/imersao.html');
+ await page.locator('[data-time="1"]').click();
+ await page.locator('#time-play').click();
+ await expect(page.locator('#time-output')).toHaveText('5 anos');
+ await page.locator('#time-play').click();
+ await expect(page.locator('#time-output')).toHaveText('5 anos');
+ await page.locator('#time-play').click();
+ await expect(page.locator('#time-output')).toHaveText('5 anos');
+});
