@@ -55,7 +55,7 @@ view.addEventListener('pointerup',e=>{if(!gesture||gesture.id!==e.pointerId)retu
 view.addEventListener('pointercancel',()=>gesture=null);view.addEventListener('lostpointercapture',()=>gesture=null);
 function invalidate(){if(!raf&&visible&&!document.hidden&&engine)raf=requestAnimationFrame(tick)}
 function tick(now){raf=0;if(!engine||!visible||document.hidden)return;try{if(engine.draw(state,pointer,still(),now))invalidate()}catch{fallback()}}
-function updateMotion(){shell.classList.toggle('is-still',still());$('#journey-motion').setAttribute('aria-pressed',String(still()));$('#journey-motion').textContent=still()?'Ativar movimento':'Reduzir movimento';$('#journey-motion').disabled=motion.matches;if(still()){pointer={x:0,y:0};shell.style.setProperty('--jx','0');shell.style.setProperty('--jy','0')}else if(visible)loadEngine();invalidate()}
+function updateMotion(){shell.classList.toggle('is-still',still());$('#journey-motion').setAttribute('aria-pressed',String(still()));$('#journey-motion').textContent=still()?'Ativar movimento':'Reduzir movimento';$('#journey-motion').disabled=motion.matches;if(still()){if(engine){engine.dispose();engine=null;shell.dataset.engine='fallback';$('#journey-engine').textContent='Experiência em modo leve'}pointer={x:0,y:0};shell.style.setProperty('--jx','0');shell.style.setProperty('--jy','0')}else if(visible)loadEngine();invalidate()}
 $('#journey-motion').onclick=()=>{manualStill=!manualStill;updateMotion()};motion.addEventListener('change',updateMotion);
 function fallback(){failed=true;shell.dataset.engine='fallback';$('#journey-engine').textContent='Experiência em modo leve';engine?.dispose();engine=null;host.replaceChildren()}
 async function loadEngine(){if(loading||failed||engine||still())return;loading=true;try{const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');if(still())return;engine=buildWorld(T);engine.resize();invalidate()}catch{fallback()}finally{loading=false}}
@@ -96,7 +96,7 @@ function buildWorld(T){
   picks.forEach((p,i)=>{const delta=i-s.memory;p.g.position.set(delta*1.8,Math.abs(delta)*-.16,-Math.abs(delta)*.58);p.g.rotation.y=delta*-.13;p.g.rotation.z=delta*-.045;p.g.scale.setScalar(delta===0?1:.78)});
   future.set(memories[s.memory].photo);final.set(memories[s.memory].photo);ageValue+=(s.age-ageValue)*ease;future.g.position.z=ageValue*.18;future.g.rotation.z=-.018*ageValue;rings.forEach((r,i)=>{r.material.opacity=i<=Math.round(ageValue)?(.24-i*.025):.045;r.rotation.z=ageValue*.08});
   const goal=s.letter?1:0;foldValue+=(goal-foldValue)*ease;flap.rotation.x=-Math.PI*.95*foldValue;final.g.position.y=foldValue*1.25;final.g.position.z=.14+foldValue*.26;final.g.visible=foldValue>.06;
-  const ready=s.scene===0?first.ready():s.scene===1?lookA.ready()&&lookB.ready():s.scene===2?picks.every(p=>p.ready()):s.scene===3?future.ready():final.ready();
+  const ready=s.scene===0?!s.revealed||first.ready():s.scene===1?lookA.ready()&&lookB.ready():s.scene===2?picks.every(p=>p.ready()):s.scene===3?future.ready():final.ready();
   renderer.render(scene,camera);if(errors){queueMicrotask(fallback);return false}shell.dataset.engine=ready?'webgl':'fallback';$('#journey-engine').textContent=ready?'Experiência tridimensional':'Experiência interativa';dirty=false;
   return entry<1||Math.abs(p.x-x)+Math.abs(p.y-y)>.005||Math.abs(cg-coverValue)>.004||Math.abs(goal-foldValue)>.004||Math.abs(s.age-ageValue)>.005;
  }
