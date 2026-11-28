@@ -200,3 +200,27 @@ test('Dois olhares permite trocar a foto, mover a câmera e assistir ao curta',a
   await page.getByRole('button',{name:'Fechar ×'}).click();
   await expect(page.locator('dialog')).not.toBeVisible();
 });
+
+
+test('imersão personaliza WhatsApp sem exigir dados',async({page})=>{
+  await page.goto('/imersao.html');
+  const link=page.locator('#contact');
+  await expect(link).toHaveAttribute('href',/wa\.me\/5565984010597/);
+  await page.locator('#month').fill('2027-02');
+  const film=page.locator('[data-choice="Filme"]');
+  await film.click();
+  await expect(film).toHaveAttribute('aria-pressed','true');
+  const msg=decodeURIComponent(await link.getAttribute('href'));
+  expect(msg).toContain('02/2027');
+  expect(msg).toContain('Filme');
+  await film.click();
+  expect(decodeURIComponent(await link.getAttribute('href'))).not.toContain('Tenho interesse');
+});
+test('imersão permite percorrer as memórias por botões',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('#room-prev').click();
+  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
+  await expect(page.locator('#room-prev')).toBeDisabled();
+  await page.locator('#room-next').click();
+  await expect(page.locator('#caption')).toHaveText('O primeiro colo');
+});
