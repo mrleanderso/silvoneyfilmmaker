@@ -1,24 +1,63 @@
 'use strict';
 (() => {
   const root=document.querySelector('.im-stage');
-  if(!root)return;
-  const scenes=[...root.querySelectorAll('.im-scene')], nav=[...root.querySelectorAll('[data-scene-go]')];
-  const mode=root.querySelector('#im-mode'), sound=root.querySelector('#im-sound'), dock=root.querySelector('.im-dock'), progress=root.querySelector('#im-progress-text');
+  const scenes=[...root.querySelectorAll('.im-scene')];
+  const chapters=root.querySelector('.chapters');
+  const tabs=[...chapters.querySelectorAll('button')];
+  const mode=root.querySelector('#im-mode');
+  const sound=root.querySelector('#im-sound');
+  const movie=document.querySelector('.movie');
+  const video=movie.querySelector('video');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let current=0, flat=false, frame=0, point=null;
-  const names=['O encontro','Os detalhes','A família','Seu registro'];
-  const reel=createFilmReel(root, index=>select(Math.floor(index/2)));
-  function resetMotion(){cancelAnimationFrame(frame);frame=0;point=null;for(const key of ['--mx','--my','--dx','--dy','--rx','--ry'])root.style.removeProperty(key)}
-  function select(i,focus=false){if(!Number.isInteger(i)||i<0||i>=scenes.length)return;current=i;reel.show(i,flat);root.dataset.scene=String(i);scenes.forEach((s,n)=>s.hidden=!flat&&n!==i);nav.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));progress.textContent='0'+(i+1)+' / 04 · '+names[i];resetMotion();if(focus){const h=scenes[i].querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});scenes[i].scrollIntoView({block:'nearest',behavior:'instant'})}}
-  function setFlat(value){flat=value;root.dataset.mode=flat?'flat':'immersive';mode.textContent=flat?'Imersão':'Vista calma';mode.setAttribute('aria-pressed',String(flat));dock.hidden=flat;select(current);root.querySelectorAll('[data-next]').forEach(b=>b.hidden=flat)}
-  mode.hidden=false;sound.hidden=false;setFlat(reduced.matches);
-  nav.forEach((b,i)=>b.addEventListener('click',()=>select(i,true)));
-  root.querySelectorAll('[data-next]').forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.next),true)));
-  mode.addEventListener('click',()=>setFlat(!flat));
-  reduced.addEventListener?.('change',()=>{if(reduced.matches)setFlat(true)});
-  function followPointer(e){if(flat||reduced.matches)return;const r=root.getBoundingClientRect();point=[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];if(frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!point)return;const [x,y]=point;root.style.setProperty('--mx',x*100+'%');root.style.setProperty('--my',y*100+'%');root.style.setProperty('--dx',(x-.5)*12+'px');root.style.setProperty('--dy',(y-.5)*10+'px');root.style.setProperty('--rx',(y-.5)*-8+'deg');root.style.setProperty('--ry',(x-.5)*10+'deg')})}
-  root.addEventListener('pointermove',followPointer);root.addEventListener('pointerdown',followPointer);
-  root.addEventListener('pointerleave',resetMotion);root.addEventListener('pointercancel',resetMotion);
+  let current=0;
+  let flat=reduced.matches;
+  function select(index,focus=false){
+    current=index;
+    scenes.forEach((scene,i)=>{scene.hidden=!flat && i!==index});
+    tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===index)));
+    if(focus){
+      const heading=scenes[index].querySelector('h1,h2');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      if(heading.getBoundingClientRect().top<0)heading.scrollIntoView({block:'start'});
+    }
+  }
+  function updateMode(){
+    root.dataset.mode=flat?'flat':'immersive';
+    mode.textContent=flat?'Vista 3D':'Vista calma';
+    mode.setAttribute('aria-pressed',String(flat));
+    chapters.hidden=flat;
+    select(current);
+  }
+  mode.hidden=sound.hidden=false;
+  mode.onclick=()=>{flat=!flat;updateMode()};
+  reduced.addEventListener('change',()=>{flat=reduced.matches;updateMode()});
+  tabs.forEach((tab,i)=>tab.onclick=()=>select(i,true));
+  root.querySelectorAll('[data-next]').forEach(link=>link.onclick=e=>{
+    if(flat)return;
+    e.preventDefault();select(Number(link.dataset.next),true);
+  });
+  updateMode();
+  root.querySelectorAll('.story-art').forEach(art=>{
+    const paper=art.querySelector('.paper');
+    const fold=art.querySelector('.fold');
+    const letter=art.querySelector('.letter');
+    fold.hidden=false;
+    fold.onclick=()=>{
+      const open=letter.hidden;
+      paper.classList.toggle('open',open);letter.hidden=!open;
+      fold.setAttribute('aria-expanded',String(open));
+      fold.textContent=open?'Fechar a carta':'Abrir a carta';
+    };
+    art.addEventListener('pointermove',e=>{
+      if(flat||reduced.matches||e.pointerType==='touch')return;
+      const box=art.getBoundingClientRect();
+      root.style.setProperty('--mx',String((e.clientX-box.left)/box.width));
+      paper.style.setProperty('--tilt-x',((e.clientX-box.left)/box.width-.5)*10+'deg');
+      paper.style.setProperty('--tilt-y',((e.clientY-box.top)/box.height-.5)*-7+'deg');
+    });
+    art.addEventListener('pointerleave',()=>{paper.style.removeProperty('--tilt-x');paper.style.removeProperty('--tilt-y')});
+  });
   const score=document.getElementById('score');
   let muted=false;
   try { muted=sessionStorage.getItem('sf-score-muted')==='yes'; } catch {}
@@ -29,7 +68,7 @@
     sound.setAttribute('aria-pressed', String(!muted && !score.paused));
   }
   function startScore(){
-    if(!muted && !document.hidden && score.paused)score.play().catch(soundLabel);
+    if(!muted && !movie.open && !document.hidden && score.paused)score.play().catch(soundLabel);
   }
   sound.addEventListener('click',()=>{
     muted=!score.paused && !muted;
@@ -43,11 +82,20 @@
   document.addEventListener('pointerup',startOnGesture);
   document.addEventListener('keydown',startOnGesture);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){score.pause();resetMotion()}else startScore();
+    if(document.hidden){score.pause();video.pause()}else startScore();
   });
   addEventListener('pagehide',()=>score.pause());
   addEventListener('pageshow',startScore);
   soundLabel();startScore();
+  const watch=root.querySelector('.watch');
+  watch.onclick=e=>{
+    if(!movie.showModal || e.ctrlKey || e.metaKey || e.shiftKey)return;
+    e.preventDefault();
+    movie.showModal();score.pause();video.currentTime=0;video.muted=muted;
+    video.play().catch(()=>{});
+  };
+  movie.querySelector('.close').onclick=()=>movie.close();
+  movie.addEventListener('close',()=>{video.pause();watch.focus({preventScroll:true});startScore()});
   const chat=root.querySelector('.im-chat'), message=chat.querySelector('.im-chat-message'), choices=chat.querySelector('.im-chat-choices'), answer=chat.querySelector('.im-chat-answer'), send=chat.querySelector('.im-send'), restart=chat.querySelector('.im-reset');
   let kind='',service='',favorite='';
   const choice=chat.querySelector('.film-choice');

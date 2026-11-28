@@ -144,7 +144,7 @@ test('exposição contínua, navegação e ampliação',async({page})=>{
 test('link da bio chega à galeria 3D',async({page})=>{
   await page.goto('/links');
   await page.locator('a[href="/imersao.html"]').click();
-  await expect(page.locator('h1')).toContainText('Entre');
+  await expect(page.locator('h1')).toContainText('Quando você');
 });
 test('primeiro ato e galeria funcionam sem JavaScript',async({browser})=>{
   const context=await browser.newContext({javaScriptEnabled:false});
@@ -190,6 +190,7 @@ test('exposição sem sobreposição e navegação nativa',async({page})=>{
 });
 
 test('imersão reage ao ponteiro e mantém capítulos acessíveis',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/imersao.html');
   await expect(page.locator('.im-stage')).toHaveAttribute('data-mode','immersive');
   for(let i=0;i<4;i++){
@@ -199,7 +200,7 @@ test('imersão reage ao ponteiro e mantém capítulos acessíveis',async({page})
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   }
   await page.locator('[data-scene-go="0"]').click();
-  await page.mouse.move(160,180);
+  await page.locator('.story-art:visible').hover();
   await expect.poll(()=>page.locator('.im-stage').evaluate(el=>el.style.getPropertyValue('--mx'))).not.toBe('');
   await page.locator('.im-photo:visible').first().click();
   await expect(page.locator('.im-dialog')).toBeVisible();
@@ -207,6 +208,7 @@ test('imersão reage ao ponteiro e mantém capítulos acessíveis',async({page})
   await expect(page.locator('.im-dialog')).not.toBeVisible();
 });
 test('conversa guiada prepara mensagem sem envio automático',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/imersao.html');
   await page.locator('[data-scene-go="3"]').click();
   await page.getByRole('button',{name:'Cesárea',exact:true}).click();
