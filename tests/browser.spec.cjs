@@ -224,3 +224,25 @@ test('imersão permite percorrer as memórias por botões',async({page})=>{
   await page.locator('#room-next').click();
   await expect(page.locator('#caption')).toHaveText('O primeiro colo');
 });
+
+
+test('imersão monocromática oferece rotação, ampliação e mensagens',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('#hero-expand').click();
+  await expect(page.locator('.photo-dialog')).toBeVisible();
+  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro colo');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#hero-expand')).toBeFocused();
+  await page.locator('[data-stop="200"]').click();
+  await expect(page.locator('#caption')).toHaveText('O abraço da família');
+  await page.locator('[data-letter="2"]').click();
+  await expect(page.locator('#letter-text')).toContainText('quanto já era amado');
+});
+test('imersão respeita movimento reduzido',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/imersao.html');
+  await expect(page.locator('#orbit-toggle')).not.toBeVisible();
+  await expect(page.locator('#room-next')).toBeVisible();
+  await page.locator('#room-next').click();
+  await expect(page.locator('#caption')).toHaveText('O abraço da família');
+});
