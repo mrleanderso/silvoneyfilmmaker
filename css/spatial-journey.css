@@ -50,3 +50,21 @@
 @media(max-width:800px){.editorial-experience .chapter-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.editorial-experience .chapter-nav a{min-width:0}.journey-track{min-height:0}.journey-sticky{position:relative;top:auto}.journey-viewport{height:clamp(240px,46svh,390px)}.journey-caption{grid-template-columns:1fr;min-height:170px;padding:13px 14px;gap:5px}.journey-action-area{max-width:none;justify-items:start}.journey-action-area #journey-object-note{text-align:left;max-width:none}.journey-nav{grid-template-columns:44px minmax(0,1fr) 44px}.journey-foot{flex-wrap:wrap;gap:5px;padding:5px 9px}.journey-foot button{min-height:44px}.journey-extra>summary{min-height:78px}.journey-extra>summary small{font-size:12px}}
 @media(max-height:660px){.journey-track{min-height:0}.journey-sticky{position:relative;top:auto}}
 .journey-track.is-still{min-height:0}
+
+/* Click-first: scrolling is ordinary document navigation, not a scene controller. */
+.journey-track,.journey-track.is-still{min-height:0!important}
+.journey-sticky,.journey-track.is-still .journey-sticky{position:relative;top:auto;padding-bottom:0}
+.journey-viewport{height:clamp(340px,57svh,650px);cursor:pointer}
+.journey-hotspot{position:absolute;z-index:3;bottom:16px;left:50%;transform:translateX(-50%);min-height:48px;padding:11px 18px;max-width:calc(100% - 32px);width:max-content;border:1px solid #fff;background:#111e;color:white;box-shadow:0 4px 24px #0009;font:500 13px/1.35 system-ui,sans-serif;letter-spacing:.02em;border-radius:2px;text-align:center;cursor:pointer;transition:background .2s,color .2s}
+.journey-hotspot:hover,.journey-hotspot:focus-visible{background:#fff;color:#111}
+.journey-nav{grid-template-columns:100px minmax(0,1fr) 100px;gap:4px}
+.journey-nav>button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:54px}
+.journey-nav>button small{font:500 11px/1 system-ui,sans-serif}
+.journey-nav>#journey-next:not(:disabled){background:#eee;color:#111}
+.journey-stops button{min-height:54px}
+.journey-caption{min-height:135px}
+.journey-viewport.scene-reveal .journey-transition{animation:journey-reveal .46s ease-out both}
+@keyframes journey-reveal{from{opacity:.85}to{opacity:0}}
+.journey-shell.is-still .journey-transition{animation:none!important;opacity:0!important}
+@media(max-width:800px){.journey-viewport{height:clamp(270px,44svh,430px)}.journey-hotspot{bottom:10px;min-height:44px;font-size:12px;padding:8px 13px}.journey-nav{grid-template-columns:48px minmax(0,1fr) 48px}.journey-nav>button{flex-direction:column;gap:3px}.journey-nav>button small{font-size:9px}.journey-caption{min-height:155px}}
+@media(prefers-reduced-motion:reduce){.journey-viewport.scene-reveal .journey-transition{animation:none!important;opacity:0!important}}
