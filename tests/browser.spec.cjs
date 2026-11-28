@@ -198,5 +198,76 @@ test('Dois olhares permite trocar a foto, mover a câmera e assistir ao curta',a
   await page.locator('#watch').click();
   await expect(page.locator('dialog video')).toBeVisible();
   await page.getByRole('button',{name:'Fechar ×'}).click();
-  await expect(page.locator('dialog')).not.toBeVisible();
+  await expect(page.locator('.movie')).not.toBeVisible();
+});
+
+
+test('imersão personaliza WhatsApp sem exigir dados',async({page})=>{
+  await page.goto('/imersao.html');
+  const link=page.locator('#contact');
+  await expect(link).toHaveAttribute('href',/wa\.me\/5565984010597/);
+  await page.locator('#month').fill('2027-02');
+  const film=page.locator('[data-choice="Filme"]');
+  await film.click();
+  await expect(film).toHaveAttribute('aria-pressed','true');
+  const msg=decodeURIComponent(await link.getAttribute('href'));
+  expect(msg).toContain('02/2027');
+  expect(msg).toContain('Filme');
+  await film.click();
+  expect(decodeURIComponent(await link.getAttribute('href'))).not.toContain('Tenho interesse');
+});
+test('imersão permite percorrer as memórias por botões',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('#room-prev').click();
+  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
+  await expect(page.locator('#room-prev')).toBeDisabled();
+  await page.locator('#room-next').click();
+  await expect(page.locator('#caption')).toHaveText('O primeiro colo');
+});
+
+
+test('imersão monocromática oferece rotação, ampliação e mensagens',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('#hero-expand').click();
+  await expect(page.locator('.photo-dialog')).toBeVisible();
+  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro colo');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#hero-expand')).toBeFocused();
+  await page.locator('[data-stop="200"]').click();
+  await expect(page.locator('#caption')).toHaveText('O abraço da família');
+  await page.locator('[data-letter="2"]').click();
+  await expect(page.locator('#letter-text')).toContainText('quanto já era amado');
+});
+test('imersão respeita movimento reduzido',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/imersao.html');
+  await expect(page.locator('#orbit-toggle')).not.toBeVisible();
+  await expect(page.locator('#room-next')).toBeVisible();
+  await page.locator('#room-next').click();
+  await expect(page.locator('#caption')).toHaveText('O abraço da família');
+});
+
+test('sala em tela ampla mantém controles e devolve o foco',async({page})=>{
+  await page.goto('/imersao.html');
+  await page.locator('#enter-room').click();
+  await expect(page.locator('.scene-dialog')).toBeVisible();
+  await expect(page.locator('.scene-dialog #camera')).toBeVisible();
+  await page.locator('[data-stop="0"]').click();
+  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
+  await page.locator('#room-expand').click();
+  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro olhar');
+  await page.locator('#photo-next').click();
+  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro colo');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#room-expand')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#enter-room')).toBeFocused();
+  await expect(page.locator('#scene-home #camera')).toBeVisible();
+});
+test('fotografias da imersão mantêm proporção e carregam',async({page})=>{
+  await page.goto('/imersao.html');
+  const photo=page.locator('.photo-mat img');
+  await expect.poll(()=>photo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBeTruthy();
+  await expect(photo).toHaveCSS('object-fit','contain');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy();
 });
