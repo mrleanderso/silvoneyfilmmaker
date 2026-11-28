@@ -338,3 +338,21 @@ test('redesign mantém narrativa, serviços e contato sem chat',async({page})=>{
  await expect(page.locator('#contact')).toHaveAttribute('href',/wa\.me/);
  await expect(page.locator('#guide-dialog')).toHaveCount(0);
 });
+
+test('foto principal pode ser ampliada diretamente pelo teclado',async({page})=>{
+ await page.goto('/imersao.html');const portal=page.locator('.aperture');
+ await portal.focus();await portal.press('ArrowRight');await expect(page.locator('#legend')).toHaveText('O primeiro beijo');
+ await portal.press('Enter');await expect(page.locator('.photo-dialog')).toBeVisible();await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro beijo');
+ await page.keyboard.press('Escape');await expect(portal).toBeFocused();
+});
+test('comparação mostra fotos inteiras e whatsapp acompanha escolhas',async({page})=>{
+ await page.goto('/imersao.html');await expect(page.locator('.look-baby img')).toHaveCSS('object-fit','contain');
+ await page.locator('[data-look="100"]').click();await expect(page.locator('.split')).toHaveClass(/is-single/);
+ await page.locator('[data-look="50"]').click();await expect(page.locator('.split')).not.toHaveClass(/is-single/);
+ await page.locator('[data-choice="Fotografia e filme"]').click();await page.locator('#month').fill('2027-05');
+ expect(await page.locator('#quick-contact').getAttribute('href')).toBe(await page.locator('#contact').getAttribute('href'));
+});
+test('janela do tempo funciona por teclado',async({page})=>{
+ await page.goto('/imersao.html');const stage=page.locator('.time-stage');await stage.focus();await stage.press('End');
+ await expect(page.locator('#time-output')).toHaveText('18 anos');await stage.press('ArrowLeft');await expect(page.locator('#time-output')).toHaveText('10 anos');
+});
