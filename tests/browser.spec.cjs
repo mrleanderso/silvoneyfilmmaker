@@ -407,3 +407,18 @@ test('cápsula continua clicável após redesign e conserva a imagem',async({pag
 });
 
 test('álbum selecionado mantém texto escuro e fundo claro no sistema editorial',async({page})=>{await page.goto('/ensaios.html#retratos');const a=page.locator('[data-album="retratos"]');await expect(a).toHaveAttribute('aria-current','true');await expect(a).toHaveCSS('color','rgb(17, 17, 17)');await expect(a.locator('small')).toHaveCSS('color','rgb(82, 82, 82)')});
+
+test('cena 03: miniaturas limitadas, cinco capítulos equilibrados e escolha persistente',async({page})=>{
+ await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.goto('/imersao.html#jornada');await page.locator('button[data-journey="2"]').click();
+ await expect(page.locator('#journey-choices')).toBeVisible();
+ const sizes=await page.locator('.capsule-choice-grid img').evaluateAll(els=>els.map(el=>({h:el.getBoundingClientRect().height,w:el.getBoundingClientRect().width})));
+ expect(sizes.length).toBe(3);expect(sizes.every(s=>s.h>0&&s.h<=110&&s.w>0)).toBeTruthy();
+ const stops=await page.locator('.journey-stops button').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().width));expect(Math.max(...stops)-Math.min(...stops)).toBeLessThan(2);
+ const before=await page.locator('#cut').inputValue();await page.locator('button[data-memory="1"]').click();
+ await expect(page.locator('button[data-memory="1"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-06.webp');expect(await page.locator('#cut').inputValue()).toBe(before);
+ await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-shell')).toHaveAttribute('data-scene','3');await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-06.webp');
+});
+test('transições respeitam movimento reduzido e não escondem conteúdo',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await expect(page.locator('.sf-cover-media img')).toBeVisible();await expect(page.locator('.sf-cover-primary')).toBeVisible();
+ await page.goto('/imersao.html#jornada');await page.locator('button[data-journey="2"]').click();await expect(page.locator('#journey-shell')).toHaveClass(/is-still/);await expect(page.locator('#journey-choices')).toBeVisible();
+});

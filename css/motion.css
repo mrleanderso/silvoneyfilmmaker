@@ -1,17 +1,17 @@
 /* Progressive cinematic interaction; navigation is never delayed. */
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}
-::view-transition-old(root){animation:sf-page-out .16s ease-in both}
-::view-transition-new(root){animation:sf-page-in .24s ease-out both}
+::view-transition-old(root){animation:sf-page-out .22s ease-in both}
+::view-transition-new(root){animation:sf-page-in .38s cubic-bezier(.2,.65,.25,1) both}
 @keyframes sf-page-out{to{opacity:0}}
-@keyframes sf-page-in{from{opacity:.55;
+@keyframes sf-page-in{from{opacity:.72;
   transform:translateY(4px)}
 to{opacity:1;
   transform:none}}
-@keyframes sf-reveal{from{opacity:.68;
-  transform:translateY(10px)}
+@keyframes sf-reveal{from{opacity:.72;
+  transform:translateY(12px)}
 to{opacity:1;
   transform:none}}
-.sf-revealed{animation:sf-reveal .42s ease-out both}
+.sf-revealed{animation:sf-reveal .52s cubic-bezier(.2,.65,.25,1) both}
 body :is(.button,.shell-button,.editorial-button,.sf-convert-button,.bio-link,.sf-choice-option,.sf-whatsapp-float){transition:background-color .18s,color .18s,border-color .18s,transform .16s,box-shadow .2s}
 body :is(.button,.shell-button,.editorial-button,.sf-convert-button,.bio-link,.sf-choice-option,.sf-whatsapp-float):active{transform:scale(.98)}
 body :is(.button,.shell-button,.editorial-button,.sf-convert-button) svg,body .sf-choice-option svg{transition:transform .2s ease}
@@ -44,3 +44,24 @@ body :is(.shell-button,.editorial-button,.sf-convert-button){min-height:48px}
 @media(prefers-reduced-motion:no-preference){.sf-album-enter{animation:sf-reveal .3s ease-out both}}
 
 body .shell-header.sf-header-scrolled{box-shadow:0 2px 12px #0002}
+/* Polimento cinematográfico: movimento progressivo, sem bloquear links ou gestos. */
+@media(prefers-reduced-motion:no-preference){
+ @keyframes sf-copy-in{from{opacity:.74;translate:0 8px}to{opacity:1;translate:0 0}}
+ @keyframes sf-photo-in{from{opacity:.78;translate:0 10px}to{opacity:1;translate:0 0}}
+ .sf-enter-copy{animation:sf-copy-in .46s cubic-bezier(.2,.65,.25,1) backwards}
+ .sf-enter-photo{animation:sf-photo-in .56s cubic-bezier(.2,.65,.25,1) backwards}
+ body.sf-editorial :is(.sf-cover-primary,.sf-cover-secondary,.editorial-button,.sf-convert-button,.bio-link,.birth-coverage-option,.album-option,.capsule-primary button,.capsule-choice-grid button,.capsule-years button,.journey-nav button){transition:background-color .22s,color .22s,border-color .22s,box-shadow .22s,translate .18s}
+ body.sf-editorial :is(.sf-cover-primary,.editorial-button,.sf-convert-button,.bio-link,.birth-coverage-option,.album-option,.capsule-primary button,.capsule-choice-grid button,.capsule-years button):active:not(:disabled){translate:0 1px}
+ body.sf-editorial :is(.sf-cover-primary,.sf-cover-secondary,.editorial-button,.sf-convert-button,.sf-signature-invite a) span[aria-hidden=true]{display:inline-block;transition:translate .22s ease}
+ @media(hover:hover) and (pointer:fine){
+  body.sf-editorial :is(.sf-cover-primary,.sf-cover-secondary,.editorial-button,.sf-convert-button,.sf-signature-invite a):hover span[aria-hidden=true]{translate:3px 0}
+  body.sf-editorial :is(.sf-home-grid .category,.shoot-grid .print,.sf-exhibit-print) img{transition:filter .24s ease,opacity .24s ease}
+  body.sf-editorial :is(.sf-home-grid .category,.shoot-grid .print,.sf-exhibit-print):hover img{filter:none;opacity:.93}
+  body.sf-editorial .sf-depth-target{translate:var(--sf-depth-x,0px) var(--sf-depth-y,0px);transition:translate .32s cubic-bezier(.2,.65,.25,1)}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .sf-enter-copy,.sf-enter-photo{animation:none!important;translate:none!important}
+ body.sf-editorial .sf-depth-target{translate:none!important;transition:none!important}
+ body.sf-editorial :is(.sf-cover-primary,.sf-cover-secondary,.editorial-button,.sf-convert-button,.bio-link,.birth-coverage-option,.album-option,.capsule-primary button,.capsule-choice-grid button,.capsule-years button,.journey-nav button){transition:none!important;translate:none!important}
+}
