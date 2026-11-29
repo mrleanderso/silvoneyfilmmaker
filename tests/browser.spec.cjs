@@ -393,3 +393,15 @@ test('cápsula tem navegação por teclado e não depende da rolagem',async({pag
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/imersao.html#jornada');const view=page.locator('#journey-viewport');await view.focus();await view.press('End');await expect(page.locator('#journey-number')).toHaveText('05 / 05');await view.press('Enter');await expect(page.locator('#journey-object')).toHaveAttribute('aria-expanded','true');await page.evaluate(()=>window.scrollTo(0,0));await expect(page.locator('#journey-number')).toHaveText('05 / 05');await view.focus();await view.press('Home');await expect(page.locator('#journey-number')).toHaveText('01 / 05');
 });
 test('galerias complementares continuam opcionais',async({page})=>{await page.goto('/imersao.html');await expect(page.locator('#journey-extra')).not.toHaveAttribute('open','');await page.locator('#journey-extra > summary').click();await expect(page.locator('#olhares')).toBeVisible()});
+
+test('redesign editorial mantém cor original e cobre todas as páginas',async({page})=>{
+ for(const url of pages){await page.goto(url);await expect(page.locator('body')).toHaveClass(/sf-editorial/);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy()}
+ for(const url of ['/','/partos.html']){await page.goto(url);await expect(page.locator('.sf-cover-media img')).toHaveCSS('filter','none');await expect(page.locator('.sf-cover-media img')).toHaveCSS('object-fit','contain');await expect(page.locator('.sf-cover-primary')).toHaveAttribute('href',/wa\.me/)}
+ await page.goto('/');await expect(page.locator('.sf-signature-invite a')).toHaveAttribute('href','imersao.html');
+});
+test('cápsula continua clicável após redesign e conserva a imagem',async({page})=>{
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto('/imersao.html#jornada');await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-shell')).toHaveAttribute('data-revealed','true');
+ await page.locator('[data-journey="2"]').click();await page.locator('[data-memory="1"]').click();await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-06.webp');
+ await page.locator('[data-journey="4"]').click();await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-cta')).toBeVisible();
+});
