@@ -405,3 +405,5 @@ test('cápsula continua clicável após redesign e conserva a imagem',async({pag
  await page.locator('[data-journey="2"]').click();await page.locator('[data-memory="1"]').click();await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-06.webp');
  await page.locator('[data-journey="4"]').click();await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-cta')).toBeVisible();
 });
+
+test('álbum selecionado mantém texto escuro e fundo claro no sistema editorial',async({page})=>{await page.goto('/ensaios.html#retratos');const a=page.locator('[data-album="retratos"]');await expect(a).toHaveAttribute('aria-current','true');await expect(a).toHaveCSS('color','rgb(17, 17, 17)');await expect(a.locator('small')).toHaveCSS('color','rgb(82, 82, 82)')});
