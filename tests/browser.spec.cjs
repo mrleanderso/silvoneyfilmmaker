@@ -141,7 +141,7 @@ test('exposição contínua, navegação e ampliação',async({page})=>{
   await page.keyboard.press('Escape');
   await expect(photo).toBeFocused();
 });
-test('link da bio chega à galeria 3D',async({page})=>{
+test('link da bio chega ao filme interativo',async({page})=>{
   await page.goto('/links');
   await page.locator('a[href="/imersao.html"]').click();
   await expect(page.locator('h1')).toContainText('como foi quando eu nasci?');
@@ -189,236 +189,29 @@ test('exposição sem sobreposição e navegação nativa',async({page})=>{
   }
 });
 
-test('Dois olhares permite trocar a foto, mover a câmera e assistir ao curta',async({page})=>{
-  await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
-  await page.getByRole('button',{name:'Próxima fotografia'}).click();
-  await expect(page.locator('#legend')).toHaveText('O primeiro beijo');
-  await page.locator('#camera').press('End');
-  await expect(page.locator('#caption')).toHaveText('O abraço da família');
-  await page.locator('#watch').click();
-  await expect(page.locator('dialog video')).toBeVisible();
-  await page.getByRole('button',{name:'Fechar ×'}).click();
-  await expect(page.locator('.movie')).not.toBeVisible();
-});
-
-
-test('imersão personaliza WhatsApp sem exigir dados',async({page})=>{
-  await page.goto('/imersao.html');
-  const link=page.locator('#contact');
-  await expect(link).toHaveAttribute('href',/wa\.me\/5565984010597/);
-  await page.locator('#month').fill('2027-02');
-  const film=page.locator('[data-choice="Filme"]');
-  await film.click();
-  await expect(film).toHaveAttribute('aria-pressed','true');
-  const msg=decodeURIComponent(await link.getAttribute('href'));
-  expect(msg).toContain('02/2027');
-  expect(msg).toContain('Filme');
-  await film.click();
-  expect(decodeURIComponent(await link.getAttribute('href'))).not.toContain('Tenho interesse');
-});
-test('imersão permite percorrer as memórias por botões',async({page})=>{
-  await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
-  await page.locator('#room-prev').click();
-  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
-  await expect(page.locator('#room-prev')).toBeDisabled();
-  await page.locator('#room-next').click();
-  await expect(page.locator('#caption')).toHaveText('O primeiro colo');
-});
-
-
-test('imersão monocromática oferece rotação, ampliação e mensagens',async({page})=>{
-  await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
-  await page.locator('#hero-expand').click();
-  await expect(page.locator('.photo-dialog')).toBeVisible();
-  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro colo');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#hero-expand')).toBeFocused();
-  await page.locator('[data-stop="200"]').click();
-  await expect(page.locator('#caption')).toHaveText('O abraço da família');
-  await page.locator('[data-letter="2"]').click();
-  await expect(page.locator('#letter-text')).toContainText('quanto já era amado');
-});
-test('imersão respeita movimento reduzido',async({page})=>{
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
-  await expect(page.locator('#orbit-toggle')).not.toBeVisible();
-  await expect(page.locator('#room-next')).toBeVisible();
-  await page.locator('#room-next').click();
-  await expect(page.locator('#caption')).toHaveText('O abraço da família');
-});
-
-test('sala em tela ampla mantém controles e devolve o foco',async({page})=>{
-  await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
-  await page.locator('#enter-room').click();
-  await expect(page.locator('.scene-dialog')).toBeVisible();
-  await expect(page.locator('.scene-dialog #camera')).toBeVisible();
-  await page.locator('[data-stop="0"]').click();
-  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
-  await page.locator('#room-expand').click();
-  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro olhar');
-  await page.locator('#photo-next').click();
-  await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro colo');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#room-expand')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#enter-room')).toBeFocused();
-  await expect(page.locator('#scene-home #camera')).toBeVisible();
-});
-test('fotografias da imersão mantêm proporção e carregam',async({page})=>{
-  await page.goto('/imersao.html');
-  const photo=page.locator('.photo-mat img');
-  await expect.poll(()=>photo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBeTruthy();
-  await expect(photo).toHaveCSS('object-fit','contain');
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy();
-});
-
-test('janela do tempo permite escolher idades e mantém fotos reais',async({page})=>{
-  await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
-  await page.locator('[data-time="3"]').click();
-  await expect(page.locator('#time-output')).toHaveText('18 anos');
-  await expect(page.locator('#time-title')).toHaveText('Uma parte da própria história.');
-  await expect(page.locator('#time-image')).toHaveAttribute('src','assets/ensaios/foto-51.webp');
-  await expect(page.locator('#time-next')).toBeDisabled();
-  await page.locator('#time-back').click();
-  await expect(page.locator('#time-output')).toHaveText('10 anos');
-  await page.locator('#time-range').press('Home');
-  await expect(page.locator('#time-output')).toHaveText('Nascimento');
-});
-test('sala espacial aceita teclado diretamente',async({page})=>{
-  await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
-  const room=page.locator('.room');
-  await room.focus();
-  await room.press('ArrowRight');
-  await expect(page.locator('#caption')).toHaveText('O abraço da família');
-  await room.press('Home');
-  await expect(page.locator('#caption')).toHaveText('O primeiro olhar');
-});
-
-test('assinatura visual oferece seleção de fotogramas e perspectivas',async({page})=>{
-  await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
-  await page.locator('[data-frame="2"]').click();
-  await expect(page.locator('#legend')).toHaveText('A família reunida');
-  await expect(page.locator('[data-frame="2"]')).toHaveAttribute('aria-pressed','true');
-  await page.locator('#next').click();
-  await expect(page.locator('[data-frame="0"]')).toHaveAttribute('aria-pressed','true');
-  await page.locator('[data-look="100"]').click();
-  await expect(page.locator('#cut')).toHaveValue('100');
-  await expect(page.locator('[data-look="100"]')).toHaveAttribute('aria-pressed','true');
-  await page.locator('[data-look="0"]').click();
-  await expect(page.locator('#cut')).toHaveValue('0');
-  await expect(page.locator('#look-note')).toContainText('quem esperou');
-});
-test('capítulos da imersão incluem o futuro',async({page})=>{
-  await page.goto('/imersao.html');
-  await expect(page.locator('.chapter-nav a')).toHaveCount(3);
-  await page.locator('.chapter-nav a[href="#jornada"]').click();
-  await expect(page).toHaveURL(/#jornada$/);
-  await expect(page.locator('.chapter-nav a[href="#jornada"]')).toHaveAttribute('aria-current','location');
-});
-
-test('imersão sem chat mantém contato direto e escolhas de cobertura',async({page})=>{
- await page.goto('/imersao.html');
- await expect(page.locator('#guide-dialog, #guide-launch, [data-concierge]')).toHaveCount(0);
- await page.locator('.hero-copy a[href="#data"]').click();
- await expect(page).toHaveURL(/#data$/);
- await page.locator('[data-choice="Fotografia"]').click();
- await expect(page.locator('#coverage-benefit')).toContainText('galeria digital');
- await page.locator('#month').fill('2027-03');
- const link=decodeURIComponent(await page.locator('#contact').getAttribute('href'));
- expect(link).toContain('Fotografia');expect(link).toContain('03/2027');
-});
-
-test('redesign mantém narrativa, serviços e contato sem chat',async({page})=>{
- await page.goto('/imersao.html');
- await expect(page.locator('.hero h1')).toContainText('quando eu');
- await expect(page.locator('.chapter-nav a')).toHaveCount(3);
- await expect(page.locator('.birth-process>div')).toHaveCount(3);
- await page.locator('[data-choice="Fotografia e filme"]').click();
- await expect(page.locator('#coverage-benefit')).toContainText('Galeria digital e filme');
- await expect(page.locator('#contact')).toHaveAttribute('href',/wa\.me/);
- await expect(page.locator('#guide-dialog')).toHaveCount(0);
-});
-
-test('foto principal pode ser ampliada diretamente pelo teclado',async({page})=>{
- await page.goto('/imersao.html');const portal=page.locator('.aperture');
- await portal.focus();await portal.press('ArrowRight');await expect(page.locator('#legend')).toHaveText('O primeiro beijo');
- await portal.press('Enter');await expect(page.locator('.photo-dialog')).toBeVisible();await expect(page.locator('.photo-dialog img')).toHaveAttribute('alt','O primeiro beijo');
- await page.keyboard.press('Escape');await expect(portal).toBeFocused();
-});
-test('comparação mostra fotos inteiras e whatsapp acompanha escolhas',async({page})=>{
- await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();await expect(page.locator('.look-baby img')).toHaveCSS('object-fit','contain');
- await page.locator('[data-look="100"]').click();await expect(page.locator('.split')).toHaveClass(/is-single/);
- await page.locator('[data-look="50"]').click();await expect(page.locator('.split')).not.toHaveClass(/is-single/);
- await page.locator('[data-choice="Fotografia e filme"]').click();await page.locator('#month').fill('2027-05');
- expect(await page.locator('#quick-contact').getAttribute('href')).toBe(await page.locator('#contact').getAttribute('href'));
-});
-test('janela do tempo funciona por teclado',async({page})=>{
- await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();const stage=page.locator('.time-stage');await stage.focus();await stage.press('End');
- await expect(page.locator('#time-output')).toHaveText('18 anos');await stage.press('ArrowLeft');await expect(page.locator('#time-output')).toHaveText('10 anos');
-});
-
-test('trilha inicia com volume discreto e botão de silêncio',async({page})=>{
- await page.goto('/imersao.html');
- expect(await page.locator('#score').evaluate(audio=>audio.volume)).toBeCloseTo(.035,3);
- await expect(page.locator('#sound')).toHaveAttribute('aria-pressed','false');
- await page.locator('#sound').click();
- await expect(page.locator('#sound')).toHaveAttribute('aria-pressed','true');
- await page.locator('#sound').click();
- await expect(page.locator('#score').evaluate(audio=>audio.paused)).toBeTruthy();
-});
-test('viagem no tempo não reinicia ao continuar',async({page})=>{
- await page.goto('/imersao.html');await page.locator('#journey-extra > summary').click();
- await page.locator('[data-time="1"]').click();
- await page.locator('#time-play').click();
- await expect(page.locator('#time-output')).toHaveText('5 anos');
- await page.locator('#time-play').click();
- await expect(page.locator('#time-output')).toHaveText('5 anos');
- await page.locator('#time-play').click();
- await expect(page.locator('#time-output')).toHaveText('5 anos');
-});
-
-
-test('cápsula revela foto, guarda escolha e mantém memória até a carta sem WebGL',async({page})=>{
- await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());await page.goto('/imersao.html#jornada');
- const root=page.locator('#journey-shell'),action=page.locator('#journey-hotspot');
- await action.click();await expect(root).toHaveAttribute('data-revealed','true');await action.click();await expect(root).toHaveAttribute('data-scene','1');
- await action.click();await expect(root).toHaveAttribute('data-look','1');await action.click();await expect(root).toHaveAttribute('data-scene','2');
- await page.locator('[data-memory="2"]').click();await action.click();await expect(root).toHaveAttribute('data-scene','3');
- await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-31.webp');
- await page.locator('[data-age="3"]').click();await expect(root).toHaveAttribute('data-age','3');await action.click();await action.click();
- await expect(root).toHaveAttribute('data-letter','true');await expect(page.locator('#journey-letter-text')).toContainText('amado');await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-31.webp');
- await expect(page.locator('#journey-cta')).toHaveAttribute('href','#data');
-});
-test('cápsula tem navegação por teclado e não depende da rolagem',async({page})=>{
- await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/imersao.html#jornada');const view=page.locator('#journey-viewport');await view.focus();await view.press('End');await expect(page.locator('#journey-number')).toHaveText('05 / 05');await view.press('Enter');await expect(page.locator('#journey-object')).toHaveAttribute('aria-expanded','true');await page.evaluate(()=>window.scrollTo(0,0));await expect(page.locator('#journey-number')).toHaveText('05 / 05');await view.focus();await view.press('Home');await expect(page.locator('#journey-number')).toHaveText('01 / 05');
-});
-test('galerias complementares continuam opcionais',async({page})=>{await page.goto('/imersao.html');await expect(page.locator('#journey-extra')).not.toHaveAttribute('open','');await page.locator('#journey-extra > summary').click();await expect(page.locator('#olhares')).toBeVisible()});
-
 test('redesign editorial mantém cor original e cobre todas as páginas',async({page})=>{
  for(const url of pages){await page.goto(url);await expect(page.locator('body')).toHaveClass(/sf-editorial/);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy()}
  for(const url of ['/','/partos.html']){await page.goto(url);await expect(page.locator('.sf-cover-media img')).toHaveCSS('filter','none');await expect(page.locator('.sf-cover-media img')).toHaveCSS('object-fit','contain');await expect(page.locator('.sf-cover-primary')).toHaveAttribute('href',/wa\.me/)}
  await page.goto('/');await expect(page.locator('.sf-signature-invite a')).toHaveAttribute('href','imersao.html');
 });
-test('cápsula continua clicável após redesign e conserva a imagem',async({page})=>{
- await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
- await page.goto('/imersao.html#jornada');await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-shell')).toHaveAttribute('data-revealed','true');
- await page.locator('[data-journey="2"]').click();await page.locator('[data-memory="1"]').click();await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-06.webp');
- await page.locator('[data-journey="4"]').click();await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-cta')).toBeVisible();
-});
-
 test('álbum selecionado mantém texto escuro e fundo claro no sistema editorial',async({page})=>{await page.goto('/ensaios.html#retratos');const a=page.locator('[data-album="retratos"]');await expect(a).toHaveAttribute('aria-current','true');await expect(a).toHaveCSS('color','rgb(17, 17, 17)');await expect(a.locator('small')).toHaveCSS('color','rgb(82, 82, 82)')});
 
-test('cena 03: miniaturas limitadas, cinco capítulos equilibrados e escolha persistente',async({page})=>{
- await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.goto('/imersao.html#jornada');await page.locator('button[data-journey="2"]').click();
- await expect(page.locator('#journey-choices')).toBeVisible();
- const sizes=await page.locator('.capsule-choice-grid img').evaluateAll(els=>els.map(el=>({h:el.getBoundingClientRect().height,w:el.getBoundingClientRect().width})));
- expect(sizes.length).toBe(3);expect(sizes.every(s=>s.h>0&&s.h<=110&&s.w>0)).toBeTruthy();
- const stops=await page.locator('.journey-stops button').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().width));expect(Math.max(...stops)-Math.min(...stops)).toBeLessThan(2);
- const before=await page.locator('#cut').inputValue();await page.locator('button[data-memory="1"]').click();
- await expect(page.locator('button[data-memory="1"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-06.webp');expect(await page.locator('#cut').inputValue()).toBe(before);
- await page.locator('#journey-hotspot').click();await expect(page.locator('#journey-shell')).toHaveAttribute('data-scene','3');await expect(page.locator('#journey-fallback-photo')).toHaveAttribute('src','assets/ensaios/foto-06.webp');
+
+test('filme do futuro: seis capítulos, escolha persistente, carta e WhatsApp',async({page})=>{
+ await page.goto('/imersao.html');await expect(page.locator('#counter')).toHaveText('01 / 06');await expect(page.locator('#chapters button')).toHaveCount(6);
+ await page.locator('[data-act]').click();await expect(page.locator('#stage')).toHaveAttribute('data-scene','1');
+ await page.locator('[data-look="1"]').click();await page.locator('[data-act]').click();await expect(page.locator('#stage')).toHaveAttribute('data-scene','2');
+ await page.locator('[data-choice="1"]').click();await expect(page.locator('[data-memory="1"]')).toHaveAttribute('aria-pressed','true');await page.locator('[data-act]').click();await expect(page.locator('.time-print img')).toHaveAttribute('src','/assets/ensaios/foto-06.webp');
+ await page.locator('[data-age="3"]').click();await page.locator('[data-act]').click();await page.locator('[data-envelope]').click();await expect(page.locator('#letter-detail')).toBeVisible();await expect(page.locator('#letter-detail')).toContainText('abraço');
+ await page.locator('[data-act]').click();await expect(page.locator('#stage')).toHaveAttribute('data-scene','5');await expect(page.locator('#stage a.primary')).toHaveAttribute('href',/wa\.me\/5565984010597/);await expect(page.locator('#stage img')).toHaveAttribute('src','/assets/ensaios/foto-06.webp');
+ await page.locator('[data-restart]').click();await expect(page.locator('#counter')).toHaveText('01 / 06');
 });
-test('transições respeitam movimento reduzido e não escondem conteúdo',async({page})=>{
- await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await expect(page.locator('.sf-cover-media img')).toBeVisible();await expect(page.locator('.sf-cover-primary')).toBeVisible();
- await page.goto('/imersao.html#jornada');await page.locator('button[data-journey="2"]').click();await expect(page.locator('#journey-shell')).toHaveClass(/is-still/);await expect(page.locator('#journey-choices')).toBeVisible();
+test('filme: capítulos não geram overflow e reduzem movimento',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/imersao.html');
+ for(let i=0;i<6;i++){await page.locator('#chapters button').nth(i).click();await expect(page.locator('#stage')).toHaveAttribute('data-scene',String(i));expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy()}
+ expect(await page.locator('#music').evaluate(el=>el.volume)).toBeCloseTo(.035,3);
+});
+test('filme preserva contato sem JavaScript e link de data antigo',async({browser,page})=>{
+ await page.goto('/imersao.html#data');await expect(page.locator('#stage')).toHaveAttribute('data-scene','5');
+ const context=await browser.newContext({javaScriptEnabled:false});const p=await context.newPage();await p.goto('http://127.0.0.1:4173/imersao.html');await expect(p.locator('.footer-contact').first()).toHaveAttribute('href',/wa\.me/);await context.close();
 });
