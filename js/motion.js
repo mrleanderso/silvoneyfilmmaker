@@ -4,7 +4,7 @@ if(header){const bar=document.createElement('div');bar.className='sf-read-progre
 // Only animate visible elements, once. No pre-hide, no delays to interaction.
 const photoSelector='.sf-cover-media img,.sf-home-grid .category img,.about figure img,.sf-signature-invite img,.sf-exhibit-print img,.shoot-grid .print img,.editorial-intro figure img,.editorial-story img,.bio-hero img,.story-photo img';
 const copySelector='.sf-cover-copy,.section-title,.about-copy,.sf-signature-invite>div,.sf-exhibit-heading,.sf-film-inline>div,.shoot-gallery-title,.portfolio-intro,.editorial-intro>div,.editorial-close,.bio-intro,.journey-intro,.journey-exit';
-const candidates=[...new Set([...document.querySelectorAll(photoSelector),...document.querySelectorAll(copySelector),''].filter(Boolean))];
+const candidates=[...new Set([...document.querySelectorAll(photoSelector),...document.querySelectorAll(copySelector)])];
 let observer;
 function motion(){
  observer?.disconnect();
