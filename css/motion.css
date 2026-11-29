@@ -48,8 +48,8 @@ body .shell-header.sf-header-scrolled{box-shadow:0 2px 12px #0002}
 @media(prefers-reduced-motion:no-preference){
  @keyframes sf-copy-in{from{opacity:.74;translate:0 8px}to{opacity:1;translate:0 0}}
  @keyframes sf-photo-in{from{opacity:.78;translate:0 10px}to{opacity:1;translate:0 0}}
- .sf-enter-copy{animation:sf-copy-in .46s cubic-bezier(.2,.65,.25,1) both}
- .sf-enter-photo{animation:sf-photo-in .56s cubic-bezier(.2,.65,.25,1) both}
+ .sf-enter-copy{animation:sf-copy-in .46s cubic-bezier(.2,.65,.25,1) backwards}
+ .sf-enter-photo{animation:sf-photo-in .56s cubic-bezier(.2,.65,.25,1) backwards}
  body.sf-editorial :is(.sf-cover-primary,.sf-cover-secondary,.editorial-button,.sf-convert-button,.bio-link,.birth-coverage-option,.album-option,.capsule-primary button,.capsule-choice-grid button,.capsule-years button,.journey-nav button){transition:background-color .22s,color .22s,border-color .22s,box-shadow .22s,translate .18s}
  body.sf-editorial :is(.sf-cover-primary,.editorial-button,.sf-convert-button,.bio-link,.birth-coverage-option,.album-option,.capsule-primary button,.capsule-choice-grid button,.capsule-years button):active:not(:disabled){translate:0 1px}
  body.sf-editorial :is(.sf-cover-primary,.sf-cover-secondary,.editorial-button,.sf-convert-button,.sf-signature-invite a) span[aria-hidden=true]{display:inline-block;transition:translate .22s ease}
