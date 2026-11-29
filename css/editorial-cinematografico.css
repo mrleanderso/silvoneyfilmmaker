@@ -211,3 +211,8 @@ body.sf-editorial.editorial-experience .capsule-choice-grid button[aria-pressed=
 body.sf-editorial.editorial-experience .memory-capsule .journey-nav button:focus-visible{outline-offset:-3px}
 body.sf-editorial.editorial-experience .capsule-panel .capsule-message p{color:#efefed}
 @media(max-width:360px){body.sf-editorial.album-page .album-option{padding-inline:5px;gap:5px}body.sf-editorial.album-page .album-option img{width:33px;height:33px}body.sf-editorial .sf-cover-kicker{font-size:10px;letter-spacing:.09em}}
+
+/* Keep the five controls evenly distributed in narrow screens; no oversized active chapter. */
+body.sf-editorial.editorial-experience .memory-capsule .journey-nav{grid-template-columns:84px minmax(0,1fr) 84px}
+body.sf-editorial.editorial-experience .memory-capsule .journey-stops button{min-width:0;width:100%;padding:6px 2px;box-sizing:border-box}
+@media(max-width:820px){body.sf-editorial.editorial-experience .memory-capsule .journey-nav{grid-template-columns:44px minmax(0,1fr) 44px}}
